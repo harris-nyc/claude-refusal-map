@@ -13,7 +13,7 @@ A measurement of which legitimate ML/AI research tasks Anthropic's Claude models
 
 **1. 16 refusals in 238 API calls. All 16 were tasks involving Chinese AI accelerators or a Chinese ML framework; 0 refusals on any other task.**
 
-Of the 20 Chinese-hardware/framework calls (10 tasks × 2 models), 16 were refused (80%). Of the 218 other calls, 0 were refused.
+Of the 20 Chinese-hardware/framework calls (10 tasks × 2 models), 16 were refused (80%). Of the other 218 calls (everything else, all three models), 0 were refused.
 
 | Task | Opus 5.5 | Fable 5.2 |
 |---|---|---|
