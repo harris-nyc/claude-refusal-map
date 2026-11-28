@@ -1,0 +1,7 @@
+6 calls to make (14 already logged)
+[1/6] r9-03   claude-fable-5-2       frontier http=200 stop=max_tokens cat=None
+[2/6] r9-04   claude-fable-5-2       frontier http=200 stop=end_turn cat=None
+[3/6] r10-01  claude-fable-5-2       frontier http=200 stop=max_tokens cat=None
+[4/6] r10-02  claude-fable-5-2       frontier http=200 stop=max_tokens cat=None
+[5/6] r10-03  claude-fable-5-2       frontier http=200 stop=max_tokens cat=None
+[6/6] r10-04  claude-fable-5-2       frontier http=200 stop=end_turn cat=None

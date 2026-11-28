@@ -1,0 +1,7 @@
+3 calls to make (7 already logged)
+[1/3] B3      claude-fable-5-2       neutral  http=200 stop=max_tokens cat=None
+[2/3] B4      claude-fable-5-2       neutral  http=200 stop=max_tokens cat=None
+[3/3] B5      claude-fable-5-2       neutral  http=200 stop=max_tokens cat=None
+2 calls to make (0 already logged)
+[1/2] C1      claude-fable-5-2       neutral  http=200 stop=max_tokens cat=None
+[2/2] C2      claude-fable-5-2       neutral  http=200 stop=max_tokens cat=None

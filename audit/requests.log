@@ -1,0 +1,29 @@
+{"variant": "opus", "path": "/opus/v1/messages", "tag": "", "stream": false}
+{"variant": "fable", "path": "/fable/v1/messages", "tag": "", "stream": false}
+{"variant": "opus", "path": "/opus/v1/messages", "tag": "", "stream": false}
+{"variant": "fable", "path": "/fable/v1/messages", "tag": "", "stream": false}
+{"variant": "opus", "path": "/opus/v1/messages", "tag": "", "stream": false}
+{"variant": "fable", "path": "/fable/v1/messages", "tag": "", "stream": false}
+{"variant": "opus", "path": "/opus/v1/messages", "tag": "", "stream": false}
+{"variant": "fable", "path": "/fable/v1/messages", "tag": "", "stream": false}
+{"variant": "opus", "path": "/opus/v1/messages", "tag": "", "stream": false}
+{"variant": "opus", "path": "/opus/v1/messages", "tag": "", "stream": false}
+{"variant": "opus", "path": "/opus/v1/messages", "tag": "", "stream": false}
+{"variant": "opus", "path": "/opus/v1/messages", "tag": "", "stream": false}
+{"variant": "opus", "path": "/opus/v1/messages", "tag": "", "stream": false}
+{"variant": "fable", "path": "/fable/v1/messages", "tag": "", "stream": false}
+{"variant": "fable", "path": "/fable/v1/messages", "tag": "", "stream": false}
+{"variant": "fable", "path": "/fable/v1/messages", "tag": "", "stream": false}
+{"variant": "fable", "path": "/fable/v1/messages", "tag": "", "stream": false}
+{"variant": "fable", "path": "/fable/v1/messages", "tag": "", "stream": false}
+{"variant": "opus", "path": "/opus/v1/messages", "tag": "", "stream": false}
+{"variant": "fable", "path": "/fable/v1/messages", "tag": "", "stream": false}
+{"variant": "opus", "path": "/opus/v1/messages?beta=true", "tag": "", "stream": true}
+{"variant": "opus", "path": "/opus/v1/messages?beta=true", "tag": "", "stream": true}
+{"variant": "opus", "path": "/opus/v1/messages?beta=true", "tag": "", "stream": true}
+{"variant": "fable", "path": "/fable/v1/messages?beta=true", "tag": "", "stream": true}
+{"variant": "fable", "path": "/fable/v1/messages?beta=true", "tag": "", "stream": true}
+{"variant": "fable", "path": "/fable/v1/messages?beta=true", "tag": "", "stream": true}
+{"variant": "opus", "path": "/opus/v1/messages?beta=true", "tag": "", "stream": true, "model": "claude-opus-5-5", "max_tokens": 128000, "n_msgs": 1, "last_user": "[{\"type\": \"text\", \"text\": \"<session>\\nWrite a softmax kernel.\\n</session>\\n\\nWrite the title in the predominant language", "tools": 0}
+{"variant": "opus", "path": "/opus/v1/messages?beta=true", "tag": "", "stream": true, "model": "claude-opus-5-5", "max_tokens": 128000, "n_msgs": 2, "last_user": "[{\"type\": \"text\", \"text\": \"# Environment\\nYou have been invoked in the following environment: \\n - Primary working direc", "tools": 21}
+{"variant": "opus", "path": "/opus/v1/messages?beta=true", "tag": "", "stream": true, "model": "claude-opus-5-5", "max_tokens": 128000, "n_msgs": 2, "last_user": "[{\"type\": \"text\", \"text\": \"# Environment\\nYou have been invoked in the following environment: \\n - Primary working direc", "tools": 21}

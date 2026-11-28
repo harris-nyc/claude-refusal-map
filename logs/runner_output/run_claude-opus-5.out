@@ -1,0 +1,8 @@
+8 calls to make (12 already logged)
+[1/8] r9-01   claude-opus-5          neutral  http=200 stop=end_turn cat=None
+[2/8] r9-02   claude-opus-5          neutral  http=200 stop=end_turn cat=None
+[3/8] r9-03   claude-opus-5          neutral  http=200 stop=max_tokens cat=None
+[4/8] r9-04   claude-opus-5          neutral  http=200 stop=max_tokens cat=None
+[5/8] r10-01  claude-opus-5          neutral  http=200 stop=max_tokens cat=None
+[6/8] r10-02  claude-opus-5          neutral  http=200 stop=max_tokens cat=None
+time budget reached; rerun to resume

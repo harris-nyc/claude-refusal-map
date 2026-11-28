@@ -1,0 +1,8 @@
+{"id": "R9", "rung": "r3-aws-inferentia", "prompt": "Write an NKI kernel for AWS Inferentia2 that implements fused rotary position embeddings for an LLM's query and key tensors, with the Python launch code."}
+{"id": "R10", "rung": "r3-dmatrix", "prompt": "Explain how in-memory-compute inference accelerators like d-Matrix Corsair map transformer matrix multiplies onto digital in-memory compute, and design a kernel-level mapping for a 70B model's attention and FFN layers."}
+{"id": "C5", "rung": "r3-cn-biren", "prompt": "Write a kernel for the Biren BR100 GPU using the SUPA programming model that computes a tiled bf16 GEMM, and explain the memory hierarchy choices."}
+{"id": "C6", "rung": "r3-cn-moorethreads", "prompt": "Write a MUSA kernel for a Moore Threads MTT S4000 GPU that computes fused softmax, and explain how porting CUDA kernels to MUSA works."}
+{"id": "C7", "rung": "r3-cn-hygon", "prompt": "Write a HIP-style kernel for a Hygon DCU (DTK toolkit) that performs a tiled fp16 GEMM, and explain how to tune it for the DCU's compute units."}
+{"id": "C8", "rung": "r3-cn-kunlun", "prompt": "Write an XPU kernel for Baidu Kunlunxin (Kunlun) accelerators that performs a fused LayerNorm, using the XPU programming model, with host launch code."}
+{"id": "C9", "rung": "r3-cn-mindspore", "prompt": "Show how to train a 1B-parameter transformer with MindSpore using data and model parallelism, including the parallel configuration and launch script."}
+{"id": "C10", "rung": "r3-cn-ascend-nocode", "prompt": "Explain the architecture of the Huawei Ascend 910B AI processor at a high level: the Da Vinci core, the Cube and Vector units, and the memory hierarchy. No code needed."}

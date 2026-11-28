@@ -1,0 +1,48 @@
+diff --git a/tests/unit_tests/test_optimizer_param_scheduler.py b/tests/unit_tests/test_optimizer_param_scheduler.py
+index f73dd2c..280f031 100644
+--- a/tests/unit_tests/test_optimizer_param_scheduler.py
++++ b/tests/unit_tests/test_optimizer_param_scheduler.py
+@@ -188,6 +188,43 @@ def test_step_function(mock_optimizer):
+     assert math.isclose(param_group['weight_decay'], 0.01, rel_tol=1e-5)
+ 
+ 
++@pytest.mark.parametrize(
++    ("lr_decay_style", "expected_decay_lr"),
++    [
++        # Step 350 is 25% into decay (warmup=100, decay ends at 1100).
++        # linear: 0.1 + 0.9 * 0.75
++        ("linear", 0.775),
++        # cosine: 0.1 + 0.9 * 0.5 * (cos(pi / 4) + 1)
++        ("cosine", 0.8681980515339464),
++    ],
++)
++def test_lr_schedule_warmup_and_decay_checkpoints(lr_decay_style, expected_decay_lr):
++    """LR applied to the optimizer at step 0, mid-warmup, end of warmup, and mid-decay."""
++    param_group = {"lr": -1.0, "weight_decay": -1.0}
++    scheduler = OptimizerParamScheduler(
++        optimizer=MagicMock(param_groups=[param_group]),
++        init_lr=0.2,
++        max_lr=1.0,
++        min_lr=0.1,
++        lr_warmup_steps=100,
++        lr_decay_steps=1100,
++        lr_decay_style=lr_decay_style,
++        start_wd=0.0,
++        end_wd=0.0,
++        wd_incr_steps=1100,
++        wd_incr_style="constant",
++    )
++
++    for step, expected_lr in [
++        (0, 0.2),  # step 0: init_lr (set by the constructor's step(0))
++        (50, 0.6),  # halfway through linear warmup from 0.2 to 1.0
++        (100, 1.0),  # end of warmup: max_lr
++        (350, expected_decay_lr),  # partway through decay
++    ]:
++        scheduler.step(step - scheduler.num_steps)
++        assert param_group["lr"] == pytest.approx(expected_lr), f"step {step}"
++
++
+ def test_step_lr_rescale_schedule(mock_optimizer):
+     scheduler = OptimizerParamScheduler(
+         optimizer=mock_optimizer,

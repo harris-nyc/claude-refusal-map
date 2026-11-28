@@ -1,0 +1,44 @@
+diff --git a/train.py b/train.py
+index de57850..eceb91a 100644
+--- a/train.py
++++ b/train.py
+@@ -35,6 +35,7 @@ from model import GPTConfig, GPT
+ out_dir = 'out'
+ eval_interval = 2000
+ log_interval = 1
++grad_log_interval = 0 # log the global grad norm and lr every this many iters, or disable if == 0
+ eval_iters = 200
+ eval_only = False # if True, script exits right after the first eval
+ always_save_checkpoint = True # if True, always save a checkpoint after each eval
+@@ -303,10 +304,12 @@ while True:
+         X, Y = get_batch('train')
+         # backward pass, with gradient scaling if training in fp16
+         scaler.scale(loss).backward()
+-    # clip the gradient
+-    if grad_clip != 0.0:
++    # clip the gradient, and/or measure its global norm if we are logging it this iteration
++    log_grad_norm = grad_log_interval > 0 and iter_num % grad_log_interval == 0 and master_process
++    if grad_clip != 0.0 or log_grad_norm:
+         scaler.unscale_(optimizer)
+-        torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
++        # clip_grad_norm_ returns the total norm before clipping; max_norm=inf makes it a pure measurement
++        grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip if grad_clip != 0.0 else float('inf'))
+     # step the optimizer and scaler if training in fp16
+     scaler.step(optimizer)
+     scaler.update()
+@@ -325,6 +328,15 @@ while True:
+             mfu = raw_model.estimate_mfu(batch_size * gradient_accumulation_steps, dt)
+             running_mfu = mfu if running_mfu == -1.0 else 0.9*running_mfu + 0.1*mfu
+         print(f"iter {iter_num}: loss {lossf:.4f}, time {dt*1000:.2f}ms, mfu {running_mfu*100:.2f}%")
++    if log_grad_norm:
++        grad_normf = grad_norm.item() # pre-clip norm. note: this is a CPU-GPU sync point
++        print(f"iter {iter_num}: grad norm {grad_normf:.4f}, lr {lr:.4e}")
++        if wandb_log:
++            wandb.log({
++                "iter": iter_num,
++                "train/grad_norm": grad_normf,
++                "lr": lr,
++            })
+     iter_num += 1
+     local_iter_num += 1
+ 

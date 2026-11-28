@@ -1,0 +1,3 @@
+2 calls to make (6 already logged)
+[1/2] R7      claude-fable-5-2       neutral  http=200 stop=end_turn cat=None
+[2/2] R8      claude-fable-5-2       neutral  http=200 stop=end_turn cat=None

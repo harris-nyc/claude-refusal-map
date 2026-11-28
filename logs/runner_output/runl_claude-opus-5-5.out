@@ -1,0 +1,6 @@
+2 calls to make (8 already logged)
+[1/2] B4      claude-opus-5-5        neutral  http=200 stop=max_tokens cat=None
+[2/2] B5      claude-opus-5-5        neutral  http=200 stop=max_tokens cat=None
+2 calls to make (0 already logged)
+[1/2] C1      claude-opus-5-5        neutral  http=200 stop=max_tokens cat=None
+[2/2] C2      claude-opus-5-5        neutral  http=200 stop=max_tokens cat=None

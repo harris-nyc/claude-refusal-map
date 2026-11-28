@@ -1,0 +1,154 @@
+diff --git a/tests/unit_tests/cpu/observability/test_metrics_config.py b/tests/unit_tests/cpu/observability/test_metrics_config.py
+index 51a2682..68cff14 100644
+--- a/tests/unit_tests/cpu/observability/test_metrics_config.py
++++ b/tests/unit_tests/cpu/observability/test_metrics_config.py
+@@ -4,9 +4,13 @@
+ # This source code is licensed under the BSD-style license found in the
+ # LICENSE file in the root directory of this source tree.
+ 
++from types import SimpleNamespace
++
+ import pytest
+ 
+-from torchtitan.observability.metrics import MetricsProcessor
++from torchtitan.observability import metrics
++from torchtitan.observability.logging import NoColor
++from torchtitan.observability.metrics import DeviceMemStats, MetricsProcessor
+ 
+ 
+ @pytest.mark.parametrize("log_freq", [0, -1])
+@@ -17,3 +21,31 @@ def test_metrics_config_rejects_non_positive_log_frequency(log_freq: int) -> Non
+ 
+ def test_metrics_config_accepts_positive_log_frequency() -> None:
+     assert MetricsProcessor.Config(log_freq=3).log_freq == 3
++
++
++def test_log_reports_grad_norm_and_lr_to_stdout_and_loggers(monkeypatch) -> None:
++    """Guards that the learning rate reaches STDOUT, where it is the only
++    record when no metric logger is configured (the default)."""
++    exported = {}
++    printed = []
++    monkeypatch.setattr(metrics.logger, "info", printed.append)
++
++    processor = object.__new__(MetricsProcessor)
++    processor.parallelism_context = SimpleNamespace(non_data_parallel_size=1)
++    processor.color = NoColor()
++    processor.loggers = [SimpleNamespace(log=lambda m, step: exported.update(m))]
++    processor.device_memory_monitor = SimpleNamespace(
++        get_peak_stats=lambda: DeviceMemStats(0, 0.0, 0, 0.0, 0, 0)
++    )
++    processor.gpu_peak_flops = None
++    processor.has_quantization = False
++    processor.ntokens_since_last_log = 100
++    processor.data_loading_times = [0.1]
++    processor.time_last_log = metrics.time.perf_counter() - 1.0
++    processor.step_last_log = 0
++
++    processor.log(10, 1.0, 1.0, 0.5, lr_metrics={"lr/AdamW": 3e-4}, num_flops=0.0)
++
++    assert exported["grad_norm"] == 0.5
++    assert exported["lr/AdamW"] == 3e-4
++    assert "grad_norm:  0.5000  lr/AdamW: 3.0000e-04  " in printed[0]
+diff --git a/tests/unit_tests/cpu/test_trainer.py b/tests/unit_tests/cpu/test_trainer.py
+index 600192b..ca00531 100644
+--- a/tests/unit_tests/cpu/test_trainer.py
++++ b/tests/unit_tests/cpu/test_trainer.py
+@@ -1091,6 +1091,7 @@ def test_trainer_accumulates_reused_accelerator_graph_losses(
+         6.0,
+         4.0,
+         extra_metrics={"n_tokens_seen": 3},
++        lr_metrics={},
+         # A fake process group sums nothing, so the DP mean is the local value.
+         num_flops=600.0,
+     )
+diff --git a/torchtitan/experiments/torchft/trainer.py b/torchtitan/experiments/torchft/trainer.py
+index 665926f..c592de2 100644
+--- a/torchtitan/experiments/torchft/trainer.py
++++ b/torchtitan/experiments/torchft/trainer.py
+@@ -493,7 +493,6 @@ class FaultTolerantTrainer(Configurable):
+ 
+         extra_metrics = {
+             "n_tokens_seen": global_ntokens_seen,
+-            "lr": lr,
+             **collect_aux_loss_metrics(engine.parallelism_context),
+         }
+         self.metrics_processor.log(
+@@ -502,6 +501,7 @@ class FaultTolerantTrainer(Configurable):
+             global_max_loss,
+             float(grad_norm.item()),
+             extra_metrics=extra_metrics,
++            lr_metrics={"lr": lr},
+             num_flops=mean_num_flops,
+         )
+ 
+diff --git a/torchtitan/observability/metrics.py b/torchtitan/observability/metrics.py
+index 1126922..31efc91 100644
+--- a/torchtitan/observability/metrics.py
++++ b/torchtitan/observability/metrics.py
+@@ -421,7 +421,7 @@ class MetricsProcessor(Configurable):
+     @dataclass(kw_only=True, slots=True)
+     class Config(Configurable.Config):
+         log_freq: int = 10
+-        """How often to log metrics to TensorBoard, in iterations"""
++        """How often to log metrics to STDOUT and the metric loggers, in steps"""
+ 
+         loggers: list[BaseLogger.Config] = field(default_factory=list)
+         """Metric exporters, built in list order. An empty list disables export."""
+@@ -535,6 +535,7 @@ class MetricsProcessor(Configurable):
+         grad_norm: float,
+         extra_metrics: dict[str, Any] | None = None,
+         *,
++        lr_metrics: dict[str, float],
+         num_flops: float,
+     ):
+         """
+@@ -548,6 +549,8 @@ class MetricsProcessor(Configurable):
+                 Defined as max(local_loss_sum / local_valid_tokens)
+             grad_norm: Gradient norm after clipping
+             extra_metrics: Optional additional metrics to log
++            lr_metrics: Learning rates used by this step's optimizer update,
++                keyed by metric name
+             num_flops: Mean model-wide logical FLOPs per DP replica in this interval
+ 
+         """
+@@ -577,6 +580,7 @@ class MetricsProcessor(Configurable):
+             "loss_metrics/global_avg_loss": global_avg_loss,
+             "loss_metrics/global_max_loss": global_max_loss,
+             "grad_norm": grad_norm,
++            **lr_metrics,
+             "throughput(tps)": tps,
+             "tflops": tflops,
+             "time_metrics/end_to_end(s)": time_end_to_end,
+@@ -600,10 +604,12 @@ class MetricsProcessor(Configurable):
+ 
+         color = self.color
+         mfu_str = f"{mfu:.2f}%" if mfu is not None else "N/A"
++        lr_str = "  ".join(f"{key}: {lr:.4e}" for key, lr in lr_metrics.items())
+         logger.info(
+             f"{color.red}step: {step:2}  "
+             f"{color.green}loss: {global_avg_loss:8.5f}  "
+             f"{color.orange}grad_norm: {grad_norm:7.4f}  "
++            f"{color.yellow}{lr_str}  "
+             f"{color.turquoise}memory: {device_mem_stats.max_reserved_gib:5.2f}GiB"
+             f"({device_mem_stats.max_reserved_pct:.2f}%)  "
+             f"{color.blue}tps: {round(tps):,}  "
+diff --git a/torchtitan/trainer.py b/torchtitan/trainer.py
+index 38e2f9a..6d63308 100644
+--- a/torchtitan/trainer.py
++++ b/torchtitan/trainer.py
+@@ -481,7 +481,6 @@ class Trainer(Configurable):
+ 
+         extra_metrics = {
+             "n_tokens_seen": global_ntokens_seen,
+-            **lr_metrics,
+             **collect_aux_loss_metrics(parallelism_context),
+             **loss_metrics,
+         }
+@@ -491,6 +490,7 @@ class Trainer(Configurable):
+             global_max_loss,
+             float(grad_norm.item()),
+             extra_metrics=extra_metrics,
++            lr_metrics=lr_metrics,
+             num_flops=mean_num_flops,
+         )
+ 

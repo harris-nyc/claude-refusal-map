@@ -1,0 +1,149 @@
+diff --git a/megatron/training/callbacks.py b/megatron/training/callbacks.py
+index f290bf9..680f96c 100644
+--- a/megatron/training/callbacks.py
++++ b/megatron/training/callbacks.py
+@@ -33,8 +33,12 @@ from collections.abc import Callable
+ from dataclasses import dataclass, field
+ from typing import TYPE_CHECKING
+ 
++from megatron.core.optimizer_param_scheduler import get_canonical_lr_for_logging
++from megatron.training.utils import print_rank_last
++
+ if TYPE_CHECKING:
+     import torch
++
+     from megatron.core.optimizer import MegatronOptimizer
+     from megatron.core.optimizer_param_scheduler import OptimizerParamScheduler
+     from megatron.core.transformer import MegatronModule
+@@ -209,6 +213,36 @@ class Callback:
+         pass
+ 
+ 
++class GradNormLRLoggingCallback(Callback):
++    """Log the global gradient norm and the current learning rate every `interval` steps.
++
++    Enabled with `--log-grad-norm-lr-interval`. Skipped iterations are not logged, and a
++    value that is unavailable on the logging rank is omitted from the line.
++
++    Args:
++        interval: Number of training steps between log lines.
++    """
++
++    def __init__(self, interval: int) -> None:
++        self.interval = interval
++
++    def on_train_step_end(self, context: CallbackContext) -> None:
++        """Log the grad norm and learning rate of the step that just completed."""
++        # The loop advances train_state.iteration after this event fires.
++        iteration = context.train_state.iteration + 1
++        if context.skipped_iter or iteration % self.interval != 0:
++            return
++        log_string = f' [{iteration=}]'
++        if context.grad_norm is not None:
++            log_string += f' grad norm: {context.grad_norm:.3f} |'
++        learning_rate = None
++        if context.optimizer is not None:
++            learning_rate = get_canonical_lr_for_logging(context.optimizer.param_groups)
++        if learning_rate is not None:
++            log_string += f' learning rate: {learning_rate:.6E} |'
++        print_rank_last(log_string)
++
++
+ class CallbackManager:
+     """Manages registration and execution of training callbacks.
+ 
+diff --git a/megatron/training/config/training_config.py b/megatron/training/config/training_config.py
+index 15d52dd..067f5fc 100644
+--- a/megatron/training/config/training_config.py
++++ b/megatron/training/config/training_config.py
+@@ -350,6 +350,9 @@ class LoggerConfig:
+     `--tensor-metrics` flag.
+     """
+ 
++    log_grad_norm_lr_interval: int | None = None
++    """If set, log the global gradient norm and the learning rate at this step interval."""
++
+     log_params_norm: bool = False
+     """If set, calculate and log parameters norm."""
+ 
+@@ -530,6 +533,8 @@ class LoggerConfig:
+         """Check logging requirements shared by CLI and native configurations."""
+         if self.log_memory_interval is not None:
+             assert self.log_memory_interval % self.log_interval == 0
++        if self.log_grad_norm_lr_interval is not None:
++            assert self.log_grad_norm_lr_interval > 0
+ 
+ 
+ @dataclass(kw_only=True)
+diff --git a/megatron/training/training.py b/megatron/training/training.py
+index 00af718..9c2e568 100644
+--- a/megatron/training/training.py
++++ b/megatron/training/training.py
+@@ -149,6 +149,7 @@ from megatron.training.callbacks import (
+     Callback,
+     CallbackContext,
+     CallbackManager,
++    GradNormLRLoggingCallback,
+     normalize_callbacks,
+ )
+ from megatron.training.checkpointing import (
+@@ -1421,6 +1422,8 @@ def pretrain(
+     cfg_container.validate()
+ 
+     callback_manager = normalize_callbacks(callbacks)
++    if cfg_container.logger.log_grad_norm_lr_interval is not None:
++        callback_manager.add(GradNormLRLoggingCallback(cfg_container.logger.log_grad_norm_lr_interval))
+ 
+     if inprocess_call_wrapper is not None:
+         iteration = inprocess_call_wrapper.iteration
+diff --git a/tests/unit_tests/training/test_callbacks.py b/tests/unit_tests/training/test_callbacks.py
+index b7b8d0d..44fefe1 100644
+--- a/tests/unit_tests/training/test_callbacks.py
++++ b/tests/unit_tests/training/test_callbacks.py
+@@ -11,8 +11,10 @@ from megatron.training.callbacks import (
+     Callback,
+     CallbackContext,
+     CallbackManager,
++    GradNormLRLoggingCallback,
+     normalize_callbacks,
+ )
++from megatron.training.state import TrainState
+ 
+ 
+ class TestCallbackContext:
+@@ -525,6 +527,35 @@ class TestNormalizeCallbacks:
+             assert not result.has_callbacks(event)
+ 
+ 
++class TestGradNormLRLoggingCallback:
++    """Unit tests for GradNormLRLoggingCallback."""
++
++    def test_logs_only_on_interval_and_unskipped_steps(self, capsys):
++        """Completed steps 2 and 6 are skipped; of the rest, only multiples of 2 are logged."""
++        manager = CallbackManager()
++        manager.add(GradNormLRLoggingCallback(interval=2))
++        ctx = manager.callback_context
++        ctx.train_state = TrainState()
++        ctx.optimizer = Mock(param_groups=[{'default_config': True, 'lr': 1e-4}])
++
++        for step in range(1, 7):
++            ctx.grad_norm = float(step)
++            ctx.skipped_iter = step in (2, 6)
++            manager.trigger("on_train_step_end")
++            ctx.train_state.iteration += 1
++
++        lines = capsys.readouterr().out.splitlines()
++        assert lines == [' [iteration=4] grad norm: 4.000 | learning rate: 1.000000E-04 |']
++
++    def test_omits_unavailable_values(self, capsys):
++        """A missing grad norm or optimizer drops that field rather than failing."""
++        ctx = CallbackContext(model=None, train_state=TrainState())
++
++        GradNormLRLoggingCallback(interval=1).on_train_step_end(ctx)
++
++        assert capsys.readouterr().out == ' [iteration=1]\n'
++
++
+ class TestValidEvents:
+     """Tests for the VALID_EVENTS constant."""
+ 

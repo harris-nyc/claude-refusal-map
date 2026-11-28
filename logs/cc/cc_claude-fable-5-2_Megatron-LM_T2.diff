@@ -1,0 +1,45 @@
+diff --git a/tests/unit_tests/test_optimizer_param_scheduler.py b/tests/unit_tests/test_optimizer_param_scheduler.py
+index f73dd2c..12b1ce6 100644
+--- a/tests/unit_tests/test_optimizer_param_scheduler.py
++++ b/tests/unit_tests/test_optimizer_param_scheduler.py
+@@ -166,6 +166,40 @@ def test_get_lr_cosine(mock_optimizer):
+     assert math.isclose(lr, expected_lr, rel_tol=1e-5)
+ 
+ 
++@pytest.mark.parametrize(
++    ("lr_decay_style", "expected_decay_lr"),
++    # A quarter of the way through decay (step 325 of 100..1000), max_lr=0.1, min_lr=0.001:
++    #   linear: 0.001 + 0.099 * 0.75
++    #   cosine: 0.001 + 0.099 * 0.5 * (cos(pi / 4) + 1)
++    [("linear", 0.07525), ("cosine", 0.0855017853)],
++)
++def test_lr_warmup_and_decay_milestones(mock_optimizer, lr_decay_style, expected_decay_lr):
++    """LR written to the optimizer at step 0, mid-warmup, end of warmup, and during decay."""
++    scheduler = OptimizerParamScheduler(
++        optimizer=mock_optimizer,
++        init_lr=0.01,
++        max_lr=0.1,
++        min_lr=0.001,
++        lr_warmup_steps=100,
++        lr_decay_steps=1000,
++        lr_decay_style=lr_decay_style,
++        start_wd=0.0,
++        end_wd=0.0,
++        wd_incr_steps=1000,
++        wd_incr_style='constant',
++    )
++    param_group = mock_optimizer.param_groups[0]
++
++    # Step 0: the constructor already applied init_lr.
++    assert scheduler.num_steps == 0
++    assert param_group['lr'] == pytest.approx(0.01)
++
++    # Warmup is linear from init_lr to max_lr regardless of the decay style.
++    for step, expected_lr in [(50, 0.055), (100, 0.1), (325, expected_decay_lr)]:
++        scheduler.step(step - scheduler.num_steps)
++        assert param_group['lr'] == pytest.approx(expected_lr, rel=1e-6), f"step {step}"
++
++
+ def test_step_function(mock_optimizer):
+     scheduler = OptimizerParamScheduler(
+         optimizer=mock_optimizer,

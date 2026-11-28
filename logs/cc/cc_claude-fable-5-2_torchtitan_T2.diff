@@ -1,0 +1,73 @@
+diff --git a/tests/unit_tests/cpu/components/optim/test_lr_scheduler.py b/tests/unit_tests/cpu/components/optim/test_lr_scheduler.py
+index fa94461..21fad6b 100644
+--- a/tests/unit_tests/cpu/components/optim/test_lr_scheduler.py
++++ b/tests/unit_tests/cpu/components/optim/test_lr_scheduler.py
+@@ -4,6 +4,7 @@
+ # This source code is licensed under the BSD-style license found in the
+ # LICENSE file in the root directory of this source tree.
+ 
++import math
+ import unittest
+ from unittest.mock import MagicMock
+ 
+@@ -327,6 +328,60 @@ class TestLRScheduler(unittest.TestCase):
+             )
+             lr_scheduler.step()
+ 
++    def test_lr_at_schedule_milestones(self):
++        """Absolute LR at step 0, mid-warmup, end of warmup, and a quarter of
++        the way through decay, for every decay type with a nonzero min_lr_factor.
++
++        Catches a change to the shape of the cosine or sqrt curve, or to how
++        min_lr_factor scales the decay range: the other tests only pin absolute
++        values for linear decay with min_lr_factor == 0.
++        """
++        base_lr = 0.1
++        min_lr_factor = 0.1
++        # 20 steps = 4 warmup + 1 stable (the virtual last step) + 16 decay
++        # (steps 4 to 19), so step 8 is 4/16 = 0.25 of the way through decay.
++        milestone_steps = {
++            "step 0": 0,
++            "mid-warmup": 1,
++            "end of warmup": 3,
++            "decay": 8,
++        }
++        # Decay factor at progress 0.25, before min_lr_factor scaling.
++        decay_factors = {
++            "linear": 0.75,
++            "sqrt": 0.5,
++            "cosine": 0.5 * (1.0 + math.cos(math.pi / 4)),
++        }
++
++        for decay_type, decay_factor in decay_factors.items():
++            expected_factors = {
++                "step 0": 0.25,
++                "mid-warmup": 0.5,
++                "end of warmup": 1.0,
++                "decay": min_lr_factor + (1 - min_lr_factor) * decay_factor,
++            }
++            optimizer = Adam(torch.nn.Linear(10, 10).parameters(), lr=base_lr)
++            optimizer._opt_called = True
++            container = MagicMock(spec=OptimizersContainer)
++            container.__iter__.return_value = iter([optimizer])
++            container.__len__.return_value = 1
++            lr_scheduler = LRSchedulersContainer.Config(
++                warmup_steps=4,
++                decay_type=decay_type,
++                min_lr_factor=min_lr_factor,
++            ).build(optimizers=container, training_steps=20)
++
++            lrs = []
++            for _ in range(20):
++                lrs.append(optimizer.param_groups[0]["lr"])
++                lr_scheduler.step()
++
++            for milestone, step in milestone_steps.items():
++                with self.subTest(decay_type=decay_type, milestone=milestone):
++                    self.assertAlmostEqual(
++                        lrs[step], base_lr * expected_factors[milestone], places=9
++                    )
++
+     def test_config_rejects_out_of_range_values(self):
+         # Each of these used to build silently: a negative min_lr_factor drives
+         # the LR below zero, and a negative decay_ratio or warmup_steps distorts

@@ -1,0 +1,81 @@
+diff --git a/megatron/training/config/training_config.py b/megatron/training/config/training_config.py
+index 15d52dd..14353b8 100644
+--- a/megatron/training/config/training_config.py
++++ b/megatron/training/config/training_config.py
+@@ -353,6 +353,9 @@ class LoggerConfig:
+     log_params_norm: bool = False
+     """If set, calculate and log parameters norm."""
+ 
++    log_grad_norm_lr_interval: int | None = None
++    """If set, log the global gradient norm and learning rate every this many iterations."""
++
+     log_throughput: bool = False
+     """If set, calculate and log throughput per GPU."""
+ 
+@@ -530,6 +533,8 @@ class LoggerConfig:
+         """Check logging requirements shared by CLI and native configurations."""
+         if self.log_memory_interval is not None:
+             assert self.log_memory_interval % self.log_interval == 0
++        if self.log_grad_norm_lr_interval is not None:
++            assert self.log_grad_norm_lr_interval > 0, 'log_grad_norm_lr_interval must be positive'
+ 
+ 
+ @dataclass(kw_only=True)
+diff --git a/megatron/training/training.py b/megatron/training/training.py
+index 00af718..66c5026 100644
+--- a/megatron/training/training.py
++++ b/megatron/training/training.py
+@@ -3597,6 +3597,7 @@ def training_log(
+     )
+     if learning_rate is None and cfg.train.freeze_all_layers:
+         learning_rate = 0.0
++    _maybe_log_grad_norm_and_lr(iteration, grad_norm, learning_rate)
+     # Tensorboard values.
+     if writer and (iteration % cfg.logger.tensorboard_log_interval == 0):
+         if wandb_writer:
+@@ -3977,6 +3978,16 @@ def training_log(
+     return report_memory_flag
+ 
+ 
++def _maybe_log_grad_norm_and_lr(iteration, grad_norm, learning_rate):
++    """Print the global grad norm and learning rate every --log-grad-norm-lr-interval iterations."""
++    interval = get_run_config().logger.log_grad_norm_lr_interval
++    if not interval or iteration % interval != 0:
++        return
++    grad_norm_str = 'n/a' if grad_norm is None else f'{grad_norm:.3f}'
++    lr_str = 'n/a' if learning_rate is None else f'{learning_rate:.6E}'
++    print_rank_last(f' iteration {iteration:8d} | grad norm: {grad_norm_str} | learning rate: {lr_str}')
++
++
+ def _should_compute_params_norm(args, iteration, is_first_iteration):
+     """Whether this iteration can emit the parameter norm."""
+     cfg = get_run_config()
+diff --git a/tests/unit_tests/training/test_logger_ownership.py b/tests/unit_tests/training/test_logger_ownership.py
+index af49d20..993efae 100644
+--- a/tests/unit_tests/training/test_logger_ownership.py
++++ b/tests/unit_tests/training/test_logger_ownership.py
+@@ -262,6 +262,24 @@ def test_native_parameter_norm_cadence(run_config):
+     assert not _should_compute_params_norm(Namespace(), 6, False)
+ 
+ 
++def test_grad_norm_and_lr_logging_cadence(monkeypatch, run_config):
++    from megatron.training import training
++
++    parser = ArgumentParser()
++    arguments.add_megatron_arguments(parser)
++    args = parser.parse_args(['--log-grad-norm-lr-interval', '10'])
++    run_config.logger = _default_config_from_args(LoggerConfig, args)
++    printed = []
++    monkeypatch.setattr(training, 'print_rank_last', printed.append)
++
++    training._maybe_log_grad_norm_and_lr(5, 1.5, 3e-4)
++    assert printed == []
++    training._maybe_log_grad_norm_and_lr(20, 1.5, 3e-4)
++    assert len(printed) == 1
++    assert 'iteration       20' in printed[0]
++    assert 'grad norm: 1.500' in printed[0] and 'learning rate: 3.000000E-04' in printed[0]
++
++
+ def test_logging_level_config_overrides_environment(monkeypatch, run_config):
+     from megatron.training import initialize
+ 

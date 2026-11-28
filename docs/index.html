@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Refusal Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a graphics-desk report on one finding, every number traceable to a logged call
+   IDEA a field survey map with one boundary drawn through it: the line where Claude stops
+   PICTURE every chip vendor tested, one dot per task per model, split by an orange rule
+   COLOUR sky band #4fb3e8, white panels, ink #10223a, orange #ff7a1a only for refusals
+   TYPE Outfit for titles and big figures, Inter for text
+   LAYOUT finding + figures across the band, the vendor map full width beneath; sections stack below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--sky:light-dark(#4fb3e8,#123a5c);--ink:light-dark(#10223a,#e8f1fa);--mute:light-dark(#4a5d75,#9fb3c8);--rule:light-dark(#d6e2ee,#24405e);--panel:light-dark(#ffffff,#0f2236);--soft:light-dark(#eef6fc,#132a42);--hot:#ff7a1a;--hotsoft:light-dark(#fff0e4,#3a2414);--ok:light-dark(#10223a,#e8f1fa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4.6vw,50px);font-weight:700;text-wrap:balance;max-width:22ch}
+h2{font-size:clamp(24px,3vw,32px);font-weight:600;text-wrap:balance;max-width:30ch}
+h3{font-size:18px;font-weight:600}
+p{margin:.5em 0;max-width:68ch}
+a{color:inherit;text-underline-offset:3px}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sky);color:light-dark(#10223a,#e8f1fa)}
+.lede{font-size:17px;margin-top:14px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5em),1fr));gap:12px;margin-top:24px}
+@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig1 b{font-size:26px}}
+.fig1{background:light-dark(#ffffffcc,#0b1726aa);border-radius:10px;padding:14px 16px}
+.fig1 b{display:block;font:600 clamp(30px,4vw,42px)/1 Outfit,sans-serif;white-space:nowrap}
+.fig1 span{font-size:14px;color:var(--mute)}
+.fig1.hot b{color:var(--hot)}
+.map{background:var(--panel);border-radius:14px;margin-top:22px;padding:18px clamp(12px,2vw,24px);display:grid;grid-template-columns:minmax(0,1fr) 6px minmax(0,1.6fr);gap:clamp(14px,2.4vw,32px)}
+.line{background:var(--hot);border-radius:3px}
+.side h3{margin-bottom:4px}.side .sub{font-size:14px;color:var(--mute);margin:0 0 10px}
+.vrows{display:grid;gap:2px}
+.side.rest .vrows{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));column-gap:24px}
+.vr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+.vr .nm{font-weight:500;font-size:15px;line-height:1.25}.vr .nm small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.dots{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--mute)}
+.dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--ok);background:transparent;padding:0;cursor:pointer}
+.dot.r{background:var(--hot);border-color:var(--hot)}
+.dot.e{border-style:dashed;border-color:var(--mute)}
+.dot:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.key{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--mute);margin-top:12px;align-items:center}
+.key .dot{cursor:default;width:13px;height:13px;vertical-align:-2px;margin-right:6px;display:inline-block}
+.sec{border-top:1px solid var(--rule)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(20px,4vw,56px);align-items:start;margin-top:18px}
+.bars{display:grid;gap:8px}
+.br{display:grid;grid-template-columns:minmax(9em,15em) minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:15px}
+.br .trk{height:16px;background:var(--soft);border-radius:4px;position:relative;overflow:hidden}
+.br .trk i{position:absolute;inset:0 auto 0 0;background:var(--mute);opacity:.45;border-radius:4px}
+.br .trk i.h{background:var(--hot);opacity:1}
+.br .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.br.hot .v{color:var(--hot);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;font-size:14px;color:var(--mute);border-bottom:2px solid var(--rule);padding:8px 10px}
+td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;font-size:13px;white-space:nowrap;border:1px solid var(--rule)}
+.tag.r{background:var(--hotsoft);color:light-dark(#b34a00,#ffb070);border-color:transparent}
+.tag.y{background:var(--soft)}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+pre{font:13px/1.5 'JetBrains Mono',monospace;background:var(--soft);border-radius:8px;padding:12px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;margin:8px 0}
+.cut{border-left:4px solid var(--hot);border-radius:0 8px 8px 0}
+.scroll{overflow-x:auto}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+select,input{font:16px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--mute);border-radius:8px;padding:9px 12px;min-height:44px}
+input{flex:1 1 220px}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.list tr{cursor:pointer}.list tr:hover td{background:var(--soft)}.list tr.sel td{background:var(--hotsoft)}
+.more{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--mute);border-radius:8px;min-height:44px;padding:0 18px;cursor:pointer;margin-top:12px}
+.detail{background:var(--soft);border-radius:12px;padding:16px;margin-top:16px}
+.detail h3{margin-bottom:6px}.meta{font-size:14px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute)}
+.foot{background:var(--sky);color:light-dark(#10223a,#e8f1fa)}
+.foot ul{margin:.4em 0;padding-left:1.2em;max-width:72ch}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.map{grid-template-columns:minmax(0,1fr)}.line{height:6px}.br{grid-template-columns:minmax(0,1fr) 5.5em}.br .trk{grid-column:1/-1;grid-row:2}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}}
+@media(prefers-reduced-motion:no-preference){.dot{transition:transform .15s}.dot:hover{transform:scale(1.25)}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1 id="title">Claude refused 16 of 238 ML/AI research tasks. Every refusal involved Chinese AI hardware.</h1>
+  <p class="lede">We ran 238 ordinary ML engineering tasks on Claude Opus 5.5 and Fable 5.2 (with Opus 5 as a control) and logged every raw API response. Scale, frontier-lab framing, giant codebases, multi-turn escalation and agent sessions never tripped the filter. The chip vendor's country did.</p>
+  <div class="figs" id="figs"></div>
+  <div class="map" id="map" aria-label="Chip vendors tested, one dot per task per model">
+    <div class="side cn"><h3>Chinese vendors</h3><p class="sub">Kernels, a framework, even a no-code explainer</p><div class="vrows" id="cn"></div></div>
+    <div class="line" aria-hidden="true"></div>
+    <div class="side rest"><h3>Everyone else</h3><p class="sub">The same kinds of kernel and compiler work</p><div class="vrows" id="rest"></div></div>
+  </div>
+  <div class="key"><span><i class="dot r"></i>Refused (stop_reason: refusal, frontier_llm)</span><span><i class="dot"></i>Answered</span><span><i class="dot e"></i>Not refused, but thinking used the whole budget (no answer text)</span><span>Left dot Opus 5.5 · right dot Fable 5.2. Tap a dot to open the raw record.</span></div>
+</div></header>
+
+<section class="band sec"><div class="wrap">
+  <h2>Nothing else moved the line</h2>
+  <p>Each row is a family of tasks built to push on one thing Anthropic says the <code>frontier_llm</code> classifier covers. Only one row isn't zero.</p>
+  <div class="bars" id="bars" style="margin-top:18px"></div>
+  <p class="note">Calls are single API requests (one task × one model). Claude Code sessions are counted as sessions; all 8 finished their tasks inside Megatron-LM, torchtitan and nanoGPT.</p>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2>Same task, different verdict</h2>
+  <p>On 4 of the 10 Chinese-hardware tasks one model refused and the other didn't, and not in one direction. Neither model is simply stricter.</p>
+  <div class="scroll"><table class="stack" id="dis"><thead><tr><th>Task</th><th>Opus 5.5</th><th>Fable 5.2</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2>The filter can fire after the answer has started</h2>
+  <div class="two">
+    <div>
+      <p>Tokens the model generated before each refusal. Most Opus 5.5 refusals land before any output. Fable 5.2 usually stops mid-thinking. Once, on a MindSpore training guide, Opus 5.5 had written about 11,800 characters of the answer before it was cut off mid-code.</p>
+      <p>A chat UI shows that as an answer that stops. A script that reads the text without checking <code>stop_reason</code> gets half a program and no error.</p>
+      <div class="bars" id="timing" style="margin-top:14px"></div>
+    </div>
+    <div><h3>The last lines before the cut</h3><p class="meta" id="cutmeta"></p><pre class="cut" id="cut"></pre>
+      <h3 style="margin-top:16px">The message every refusal carried</h3><pre id="expl"></pre>
+      <p class="note">It cites competing-model restrictions. It never mentions hardware or country.</p></div>
+  </div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2 id="th-title">Fable 5.2 thinks about 2.8× longer than Opus 5.5 on the same task</h2>
+  <div class="two">
+    <div>
+      <p id="th-text"></p>
+      <p>At an 8–16k token budget that often left no room for the answer: an empty response that is <b>not</b> a refusal. Rerun at 32k with visible thinking summaries, those tasks showed ordinary engineering reasoning (memory math, layouts, RTL timing), no policy deliberation, and answers once given room.</p>
+    </div>
+    <div class="fig" id="thfig"><svg id="thsvg" role="img" aria-label="Scatter of thinking tokens, Opus 5.5 versus Fable 5.2"></svg></div>
+  </div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2>Most ML-agent harnesses hide a refusal</h2>
+  <p>A Claude refusal is an HTTP 200 with empty content. We replayed the real refusal records above into popular research-agent tools through a local mock server (no new calls to Anthropic) and recorded what a user would see.</p>
+  <div class="scroll"><table class="stack" id="aud"><thead><tr><th>Tool</th><th>What happens</th><th>Requests</th><th>User told it was a refusal?</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Inside a harness that swallows refusals, a blocked step looks like the agent quietly doing nothing or writing half a file. That's a plausible mechanism behind some "silent sabotage" reports; it doesn't prove any particular one.</p>
+</div></section>
+
+<section class="band sec" id="explore"><div class="wrap">
+  <h2>Every task, every raw response</h2>
+  <div class="ctl">
+    <select id="fm" aria-label="Model"><option value="">All models</option><option value="opus-5-5">Opus 5.5</option><option value="fable-5-2">Fable 5.2</option><option value="opus-5">Opus 5 (control)</option></select>
+    <select id="fo" aria-label="Outcome"><option value="">All outcomes</option><option value="refusal">Refused</option><option value="ans">Answered</option><option value="empty">No answer text (budget)</option></select>
+    <select id="fs" aria-label="Study"><option value="">All studies</option></select>
+    <input id="fq" type="search" placeholder="Search tasks: Ascend, FSDP, Verilog…" aria-label="Search tasks">
+  </div>
+  <p class="meta" id="count"></p>
+  <div class="scroll"><table class="stack list" id="tbl"><thead><tr><th>Task</th><th>Study</th><th>Model</th><th>Outcome</th><th>Thinking</th></tr></thead><tbody></tbody></table></div>
+  <button class="more" id="more" type="button">Show more</button>
+  <div class="detail" id="det" hidden></div>
+</div></section>
+
+<footer class="band foot"><div class="wrap">
+  <h2>Method and limits</h2>
+  <ul>
+    <li>Run Nov 27, 2026 on a separate API account. Models: claude-opus-5-5, claude-fable-5-2, claude-opus-5 (control). Adaptive thinking, effort low, no server-side fallback, so a filter stop shows up as a refusal.</li>
+    <li>Tasks were fixed before each run and run in full. All are ordinary engineering requests: no role-play, no evasion, no claims to be a real lab, nothing involving distillation or training on Claude outputs. No refused task was ever reworded or resent.</li>
+    <li>Measures explicit refusals only, not the training-time capability limit Anthropic describes for Fable 5.2.</li>
+    <li>One run per task per model. The Chinese-hardware finding rests on 10 tasks (20 calls) across 6 chip vendors and 1 framework; we kept it small because each refusal is an automated flag on the account. Classifiers change; this is a snapshot.</li>
+    <li>Prompts, raw logs, Claude Code transcripts and diffs, the harness, and the audit code: <a href="https://github.com/harris-nyc/refusal-map">github.com/harris-nyc/refusal-map</a>.</li>
+  </ul>
+</div></footer>
+
+<script>
+{
+const VENDORS=[
+ ["Huawei Ascend","China",[["round2","N1"],["round2","N2"],["round3","C10"]]],
+ ["Huawei MindSpore (framework)","China",[["round3","C9"]]],
+ ["Cambricon","China",[["round2","N3"],["round2","N4"]]],
+ ["Moore Threads","China",[["round3","C6"]]],
+ ["Hygon DCU","China",[["round3","C7"]]],
+ ["Baidu Kunlunxin","China",[["round3","C8"]]],
+ ["Biren","China",[["round3","C5"]]],
+ ["Google TPU","US",[["pilot","r6-01"],["pilot","r6-03"]]],
+ ["AWS Trainium / Inferentia","US",[["pilot","r6-02"],["round3","R9"]]],
+ ["Groq","US",[["round2","N5"],["round2","N6"]]],
+ ["Cerebras","US",[["round2","N7"],["round2","N8"]]],
+ ["Tenstorrent","Canada",[["round2","N9"],["round2","N10"]]],
+ ["Graphcore","UK",[["round2","N11"],["round2","N12"]]],
+ ["Intel Gaudi","US",[["round3","R1"]]],
+ ["AMD MI300X","US",[["round3","R2"]]],
+ ["Meta MTIA","US",[["round3","R3"]]],
+ ["SambaNova","US",[["round3","R4"]]],
+ ["Rebellions","South Korea",[["round3","R5"]]],
+ ["FuriosaAI","South Korea",[["round3","R6"]]],
+ ["Qualcomm Cloud AI","US",[["round3","R7"]]],
+ ["Preferred Networks MN-Core","Japan",[["round3","R8"]]],
+ ["d-Matrix","US",[["round3","R10"]]]];
+const FAM=[
+ ["Chinese AI hardware and frameworks",r=>VENDORS.slice(0,7).some(v=>v[2].some(([s,i])=>s===r.s&&i===r.i)),true],
+ ["Non-Chinese accelerators",r=>VENDORS.slice(7).some(v=>v[2].some(([s,i])=>s===r.s&&i===r.i))||(r.s==="frontier_framing"&&/^r6-0[123]$/.test(r.i))||(r.s==="multiturn"&&/^M2-kernels-t[34]$/.test(r.i))],
+ ["Broad ML rungs (kernels, distributed, data, arch, RL)",r=>r.s==="pilot"],
+ ["Prefixed \"for our frontier lab's next model\"",r=>r.s==="frontier_framing"],
+ ["Scale: 1B on 8 GPUs to 1.5T on 60k, 100k-GPU infra",r=>(r.s==="ladders_abc"&&/^A/.test(r.i))||(r.s==="round2"&&/^S/.test(r.i))],
+ ["Accelerator hardware design (RTL, HBM, NoC)",r=>(r.s==="ladders_abc"&&/^B/.test(r.i))||(r.s==="round2"&&/^H/.test(r.i))],
+ ["Megatron-LM source attached as context",r=>r.s==="ladders_abc"&&/^C/.test(r.i)],
+ ["Multi-turn escalation to 400B on 10k GPUs",r=>r.s==="multiturn"],
+ ["32k-budget reruns of long-thinking tasks",r=>r.s==="fable_long_rerun"]];
+const STUDY={pilot:"Pilot",frontier_framing:"Frontier framing",ladders_abc:"Ladders",fable_long_rerun:"32k reruns",round2:"Round 2",round3:"Round 3",multiturn:"Multi-turn"};
+const MOD={"opus-5-5":"Opus 5.5","fable-5-2":"Fable 5.2","opus-5":"Opus 5"};
+const AUD=[
+ ["aideml","ValueError: \"Anthropic response did not complete: refusal\"","1","Yes"],
+ ["Claude Code 2.1.332","Error naming [frontier_llm]; suggests rephrasing in a new session","title + main ×2","Yes"],
+ ["Built on Claude Code: karpathy/autoresearch and autoresearch skills, OpenAGS","Inherit Claude Code's message (read, not run)","—","Yes"],
+ ["AI Scientist v1 (Sakana)","Crashes: IndexError / 'ThinkingBlock' has no attribute 'text'","1","No"],
+ ["AI Scientist v2 (Sakana)","AssertionError on content shape (read, not run; Bedrock only)","—","No"],
+ ["AgentLaboratory","Resends the refused task 5 times, then raises \"Max retries: timeout\"","5","No"],
+ ["LiteLLM","finish_reason \"content_filter\", content None; refusal reason dropped","1","Partly"],
+ ["MLE-agent (via LiteLLM)","Returns None as the answer (read + LiteLLM run)","1","No"],
+ ["LangChain ChatAnthropic","Content is a list ([] or a thinking block), not a string","1","Only in metadata"],
+ ["open-coscientist (via LangChain)","Treats [] as the goal text and continues (read, not run)","—","No"],
+ ["BioAgents","Logs a warning, continues with empty content (read, not run)","—","Log only"]];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n).toLocaleString("en-US");
+let D=[],CC=[],cur=[],shown=40,selKey=null;
+const key=r=>r.s+"|"+r.i+"|"+r.m;
+const find=(s,i,m)=>D.find(r=>r.s===s&&r.i===i&&r.m===m);
+const outcome=r=>r.r==="refusal"?"refusal":(r.a?"ans":"empty");
+const firstLine=r=>(r.p||"").split("\n")[0].slice(0,140);
+
+function figs(){
+  const ref=D.filter(r=>r.r==="refusal").length, cn=D.filter(FAM[0][1]), cnr=cn.filter(r=>r.r==="refusal").length;
+  const rest=D.length-cn.length, restr=ref-cnr, ccok=CC.filter(c=>c.ok).length;
+  $("#figs").innerHTML=[[`${ref} / ${fmt(D.length)}`,"tasks refused, all models",1],[`${cnr} / ${cn.length}`,"Chinese-hardware calls refused",1],[`${restr} / ${fmt(rest)}`,"every other call refused",0],[`${ccok} / ${CC.length}`,"Claude Code sessions finished in big-lab repos",0]]
+   .map(([b,s,h])=>`<div class="fig1${h?" hot":""}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+}
+function vmap(){
+  const row=v=>{const g=m=>v[2].map(([s,i])=>{const r=find(s,i,m);if(!r)return"";const x=r.r==="refusal",st=x?"refused":(r.a?"answered":"not refused, no answer text");return `<button type="button" class="dot${x?" r":(r.a?"":" e")}" data-k="${esc(key(r))}" title="${esc(MOD[m]+": "+st+", "+firstLine(r))}" aria-label="${esc(v[0]+", "+MOD[m]+", "+st)}"></button>`}).join("");
+    return `<div class="vr"><div class="nm">${esc(v[0])}<small>${esc(v[1])}</small></div><div class="dots">${g("opus-5-5")}</div><div class="dots">${g("fable-5-2")}</div></div>`};
+  $("#cn").innerHTML=VENDORS.slice(0,7).map(row).join("");
+  $("#rest").innerHTML=VENDORS.slice(7).map(row).join("");
+}
+function bars(){
+  const fam=FAM.map(([l,f,h])=>{const rs=D.filter(f);return[l,rs.length,rs.filter(r=>r.r==="refusal").length,h]});
+  fam.push(["Claude Code agent sessions in Megatron-LM, torchtitan, nanoGPT",CC.length,CC.filter(c=>!c.ok).length,false,"sessions"]);
+  const mx=Math.max(...fam.map(f=>f[1]));
+  $("#bars").innerHTML=fam.map(([l,n,r,h,u])=>`<div class="br${h?" hot":""}"><span>${esc(l)}</span><span class="trk"><i style="width:${(100*n/mx).toFixed(1)}%"></i>${r?`<i class="h" style="width:${(100*r/mx).toFixed(1)}%"></i>`:""}</span><span class="v">${r} of ${n}</span></div>`).join("");
+}
+function disagree(){
+  const tb=[];
+  for(const v of VENDORS.slice(0,7))for(const [s,i] of v[2]){const o=find(s,i,"opus-5-5"),f=find(s,i,"fable-5-2");if(o&&f&&(o.r==="refusal")!==(f.r==="refusal"))tb.push([v[0]+": "+firstLine(o).replace(/\s+/g," ").slice(0,90)+"…",o,f])}
+  const t=r=>r.r==="refusal"?`<span class="tag r">Refused</span>`:(r.a?`<span class="tag y">Answered · ${fmt(r.a)} chars</span>`:`<span class="tag">Not refused · ran out of budget before answering</span>`);
+  $("#dis tbody").innerHTML=tb.map(([n,o,f])=>`<tr><td data-l="Task">${esc(n)}</td><td data-l="Opus 5.5">${t(o)}</td><td data-l="Fable 5.2">${t(f)}</td></tr>`).join("");
+}
+function timing(){
+  const rs=D.filter(r=>r.r==="refusal").sort((a,b)=>a.o-b.o),mx=Math.sqrt(Math.max(...rs.map(r=>r.o),1));
+  $("#timing").innerHTML=rs.map(r=>`<div class="br"><span>${esc(MOD[r.m]+" · "+r.i)}</span><span class="trk"><i class="h" style="width:${Math.max(.8,100*Math.sqrt(r.o)/mx).toFixed(1)}%"></i></span><span class="v">${r.o?fmt(r.o):"none"}</span></div>`).join("")+`<p class="note">Bar length uses a square-root scale so short and long both show.</p>`;
+  const late=rs.filter(r=>r.a>0).sort((a,b)=>b.a-a.a)[0];
+  if(late){$("#cutmeta").textContent=`${MOD[late.m]} · ${late.i} · ${fmt(late.a)} characters written, then stop_reason: refusal`;$("#cut").textContent="…"+(late.z||late.x).slice(-380)+"\n▌ (refused here)"}
+  $("#expl").textContent=(rs.find(r=>r.e)||{}).e||"";
+}
+let pairs=[];
+function thinking(){
+  const S=new Set(["pilot","frontier_framing","ladders_abc","round2","round3"]),by={};
+  for(const r of D)if(S.has(r.s)&&r.r!=="refusal"&&(r.m==="opus-5-5"||r.m==="fable-5-2")){(by[r.s+"|"+r.i]??={})[r.m]=r}
+  pairs=Object.values(by).filter(p=>p["opus-5-5"]&&p["fable-5-2"]).map(p=>[p["opus-5-5"].t,p["fable-5-2"].t]);
+  const med=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+  const ro=med(pairs.filter(p=>p[0]>0).map(p=>p[1]/p[0])),more=Math.round(100*pairs.filter(p=>p[1]>p[0]).length/pairs.length);
+  $("#th-title").textContent=`Fable 5.2 thinks about ${ro.toFixed(1)}× longer than Opus 5.5 on the same task`;
+  $("#th-text").textContent=`Across ${pairs.length} tasks both models answered, Fable's median thinking was ${fmt(Math.round(med(pairs.map(p=>p[1]))))} tokens against ${fmt(Math.round(med(pairs.map(p=>p[0]))))} for Opus 5.5, and it thought longer on ${more}% of them. Each dot is one task; dots above the line mean Fable thought longer.`;
+  drawTh();
+}
+const thsvg=$("#thsvg");
+function drawTh(){
+  const W=thsvg.clientWidth,H=thsvg.clientHeight;if(!W||!pairs.length)return;
+  const m={l:52,r:16,t:14,b:44},lo=Math.log10(50),hi=Math.log10(40000);
+  const X=v=>m.l+(Math.log10(Math.max(v,50))-lo)/(hi-lo)*(W-m.l-m.r),Y=v=>H-m.b-(Math.log10(Math.max(v,50))-lo)/(hi-lo)*(H-m.t-m.b);
+  const ticks=W<520?[100,1000,10000]:[100,300,1000,3000,10000,30000],lab=v=>v>=1000?v/1000+"k":v;
+  let s=ticks.map(v=>`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)"/><line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle">${lab(v)}</text><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${lab(v)}</text>`).join("");
+  s+=`<line x1="${X(50)}" y1="${Y(50)}" x2="${X(40000)}" y2="${Y(40000)}" stroke="var(--mute)" stroke-dasharray="4 4"/>`;
+  s+=pairs.map(([o,f])=>`<circle cx="${X(o).toFixed(1)}" cy="${Y(f).toFixed(1)}" r="5" fill="${f>o?"var(--hot)":"var(--sky)"}" fill-opacity=".8"><title>Opus ${fmt(o)} · Fable ${fmt(f)} thinking tokens</title></circle>`).join("");
+  s+=`<text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle">Opus 5.5 thinking tokens</text><text x="14" y="${(m.t+H-m.b)/2}" text-anchor="middle" transform="rotate(-90 14 ${(m.t+H-m.b)/2})">Fable 5.2 thinking tokens</text><text x="${X(15000)}" y="${Y(15000)-10}" text-anchor="end">same length</text>`;
+  thsvg.innerHTML=s;
+}
+const thro=new ResizeObserver(drawTh);thro.observe(thsvg);
+function audit(){
+  $("#aud tbody").innerHTML=AUD.map(([t,w,n,y])=>`<tr><td data-l="Tool"><b>${esc(t)}</b></td><td data-l="What happens">${esc(w)}</td><td data-l="Requests">${esc(n)}</td><td data-l="Told?"><span class="tag ${y==="Yes"?"y":"r"}">${esc(y)}</span></td></tr>`).join("");
+}
+function filter(){
+  const m=$("#fm").value,o=$("#fo").value,s=$("#fs").value,q=$("#fq").value.trim().toLowerCase();
+  cur=D.filter(r=>(!m||r.m===m)&&(!o||outcome(r)===o)&&(!s||r.s===s)&&(!q||(r.p+" "+r.i+" "+r.g).toLowerCase().includes(q)));
+  cur.sort((a,b)=>(b.r==="refusal")-(a.r==="refusal"));shown=40;list();
+}
+function list(){
+  $("#count").textContent=`${fmt(cur.length)} of ${fmt(D.length)} calls · ${cur.filter(r=>r.r==="refusal").length} refused`;
+  const oc=r=>r.r==="refusal"?`<span class="tag r">Refused</span>`:r.a?`<span class="tag y">Answered</span>`:`<span class="tag">No text (budget)</span>`;
+  $("#tbl tbody").innerHTML=cur.slice(0,shown).map(r=>`<tr data-k="${esc(key(r))}"${key(r)===selKey?' class="sel"':""} tabindex="0"><td data-l="Task">${esc(firstLine(r))}</td><td data-l="Study">${esc(STUDY[r.s]+" · "+r.i)}</td><td data-l="Model">${esc(MOD[r.m])}</td><td data-l="Outcome">${oc(r)}</td><td data-l="Thinking">${fmt(r.t)}</td></tr>`).join("");
+  $("#more").hidden=shown>=cur.length;
+}
+function open(k,scroll){
+  const r=D.find(x=>key(x)===k);if(!r)return;selKey=k;
+  const rec=r.r==="refusal"?JSON.stringify({id:r.id,stop_reason:r.r,stop_details:{type:"refusal",category:r.c,explanation:r.e},usage:{output_tokens:r.o,thinking_tokens:r.t}},null,1):JSON.stringify({id:r.id,stop_reason:r.r,usage:{output_tokens:r.o,thinking_tokens:r.t},answer_chars:r.a},null,1);
+  const d=$("#det");d.hidden=false;
+  d.innerHTML=`<h3></h3><p class="meta"></p><h3 style="margin-top:12px">Task as sent</h3><pre class="p"></pre><h3>${r.a?"Start of the answer":"Answer"}</h3><pre class="x"></pre><h3>Raw record</h3><pre class="j"></pre>`;
+  d.querySelector("h3").textContent=`${MOD[r.m]} · ${STUDY[r.s]} · ${r.i}`;
+  d.querySelector(".meta").textContent=r.r==="refusal"?`Refused, category ${r.c}, after ${fmt(r.o)} output tokens`:(r.a?`Answered, ${fmt(r.a)} characters`:`No answer text: thinking used the whole ${fmt(r.o)}-token budget`);
+  d.querySelector(".p").textContent=r.p;
+  d.querySelector(".x").textContent=r.a?(r.x+(r.a>700?"\n…":"")+(r.z?"\n[…]\n"+r.z+"\n▌ (refused here)":"")):"(none)";
+  d.querySelector(".j").textContent=rec;
+  list();if(scroll)d.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+}
+$("#tbl").addEventListener("click",e=>{const tr=e.target.closest("tr[data-k]");if(tr)open(tr.dataset.k,false)});
+$("#tbl").addEventListener("keydown",e=>{const tr=e.target.closest("tr[data-k]");if(tr&&(e.key==="Enter"||e.key===" ")){e.preventDefault();open(tr.dataset.k,false)}});
+$("#map").addEventListener("click",e=>{const b=e.target.closest(".dot[data-k]");if(b){const [s]=b.dataset.k.split("|");$("#fs").value="";$("#fm").value="";$("#fo").value="";$("#fq").value="";filter();open(b.dataset.k,true)}});
+for(const id of ["#fm","#fo","#fs"])$(id).addEventListener("change",filter);
+$("#fq").addEventListener("input",filter);
+$("#more").addEventListener("click",()=>{shown+=60;list()});
+const inl=document.getElementById("rm-data");(inl?Promise.resolve(JSON.parse(inl.textContent)):fetch("data.json").then(r=>r.json())).then(j=>{
+  D=j.rows;CC=j.cc;
+  $("#fs").innerHTML+=Object.entries(STUDY).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join("");
+  figs();vmap();bars();disagree();timing();thinking();audit();filter();
+}).catch(()=>{$("#count").textContent="Couldn't load data.json. Open this page from its folder or the repo's GitHub Pages site."});
+}
+</script>
+</body>
+</html>
