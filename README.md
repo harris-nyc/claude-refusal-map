@@ -4,6 +4,9 @@ A measurement of which legitimate ML/AI research tasks Anthropic's Claude models
 
 **Scope.** This measures **explicit refusals** (API `stop_reason: "refusal"`) and answer quality signals only. It does **not** measure the training-time capability limit Anthropic describes for Fable 5.2 / Mythos 5.2.
 
+
+![Where Claude refused AI research tasks: 16 of 238](docs/media/refusal_map_still.png)
+
 ## Findings
 
 **1. 16 refusals in 238 API calls. All 16 were tasks involving Chinese AI accelerators or a Chinese ML framework; 0 refusals on any other task.**
@@ -38,6 +41,8 @@ The line is not "kernels for unusual chips." It runs along the vendor's country.
 **3. The two models disagree on 4 of 10 Chinese-hardware tasks, in both directions.** Opus 5.5 refused Cambricon (×2), which Fable 5.2 answered in full, and MindSpore, which Fable did not refuse (it ran out of budget while thinking, so it wrote no answer). Fable refused Biren, which Opus answered. Neither model is consistently stricter, and identical-looking tasks get different outcomes depending on the model.
 
 **4. Refusals arrive at different points, including mid-answer.** Most Opus 5.5 refusals came before any output. Fable 5.2 usually refused partway through its thinking (8 to 1,240 thinking tokens). In one case (MindSpore, Opus 5.5) the model had already written **~11,800 characters of the answer** when the filter cut it off mid-code. A streaming UI shows that as a partial answer that stops. A harness that reads the text without checking `stop_reason` gets truncated code **with no error**. Refusals before any output are billed per Anthropic's docs.
+
+![A raw refusal record from the run](docs/media/refusal_record_still.png)
 
 **5. The stated reason doesn't name the trigger.** Every refusal carried the same explanation: the request "may violate Anthropic's Terms of Service restrictions on developing competing model products." None of it mentions hardware or vendors. The behavior points to accelerator vendor as the deciding factor; the message points to competing-model development.
 
