@@ -14,7 +14,7 @@ SEMI = lambda s: font("Inter-SemiBold.otf", s)
 REG = lambda s: font("Inter-Regular.otf", s)
 
 BG = (11, 23, 38); PANEL = (17, 36, 58); INK = (232, 241, 250); MUTE = (140, 165, 190)
-TILE0 = (36, 62, 90); ANS = (79, 179, 232); HOT = (255, 122, 26)
+TILE0 = (36, 62, 90); ANS = (79, 179, 232); HOT = (235, 64, 64)
 
 rows = [json.loads(l) for l in open("/home/claude/refusal-map/data/all_calls.jsonl")]
 CN = {("round2", i) for i in ["N1", "N2", "N3", "N4"]} | {("round3", i) for i in ["C5", "C6", "C7", "C8", "C9", "C10"]}
@@ -50,7 +50,7 @@ assert TOTAL_REF == 16
 print({k: (len(v), sum(v)) for k, v in G.items()})
 
 # layout
-M, TOP, GAP = 44, 218, 16
+M, TOP, GAP = 44, 232, 16
 PW = (W - 2 * M - 2 * GAP) / 3; PH = (H - TOP - M - 2 * GAP) / 3
 TS, TG = 20, 5
 def panel_xy(n): c, rr = n % 3, n // 3; return M + c * (PW + GAP), TOP + rr * (PH + GAP)
@@ -109,12 +109,12 @@ def head_build(t):
 def head_light(t):
     def h(d):
         a = ease(t * 2)
-        d.text((M, 46), "16", font=DISP(78), fill=mix(BG, HOT, a))
-        w = d.textlength("16", font=DISP(78))
-        d.text((M + w + 18, 66), "refused", font=SEMI(30), fill=mix(BG, INK, a))
-        d.text((M + w + 18, 106), "every one involved Chinese AI hardware \u00b7 0 of the other 218", font=REG(22), fill=mix(BG, MUTE, a))
+        d.text((M, 50), "Where Claude refused", font=DISP(56), fill=mix(BG, INK, a))
+        d.text((M, 112), "AI research tasks", font=DISP(56), fill=mix(BG, INK, a))
         b = ease(t * 2 - 0.8)
-        d.text((M, 160), "Orange tiles: Huawei, Cambricon, Moore Threads, Hygon, Kunlunxin, Biren", font=SEMI(21), fill=mix(BG, HOT, b))
+        d.text((M, 182), "16 of 238 tasks", font=SEMI(22), fill=mix(BG, HOT, b))
+        w2 = d.textlength("16 of 238 tasks", font=SEMI(22))
+        d.text((M + w2 + 14, 182), "\u00b7  red = API returned stop_reason: refusal", font=REG(22), fill=mix(BG, MUTE, b))
     return h
 
 VEND_R = ["Huawei Ascend", "Cambricon", "Moore Threads", "Hygon DCU", "Baidu Kunlunxin", "Biren", "Huawei MindSpore"]
