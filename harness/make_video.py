@@ -18,22 +18,29 @@ TILE0 = (36, 62, 90); ANS = (79, 179, 232); HOT = (255, 122, 26)
 
 rows = [json.loads(l) for l in open("/home/claude/refusal-map/data/all_calls.jsonl")]
 CN = {("round2", i) for i in ["N1", "N2", "N3", "N4"]} | {("round3", i) for i in ["C5", "C6", "C7", "C8", "C9", "C10"]}
+# Kernel tasks split by what the kernel computes (applied to every kernel task, refused or not)
+KSUB = {"r6-01": "norm", "r6-02": "attn", "r6-03": "attn", "r6-04": "gemm",
+        "N1": "attn", "N2": "attn", "N3": "gemm", "N4": "norm", "N5": "comp", "N6": "comp", "N7": "gemm", "N8": "dist",
+        "N9": "gemm", "N10": "attn", "N11": "norm", "N12": "dist",
+        "R1": "attn", "R2": "gemm", "R3": "norm", "R4": "comp", "R5": "attn", "R6": "comp", "R7": "comp", "R8": "gemm",
+        "R9": "norm", "R10": "comp", "C5": "gemm", "C6": "attn", "C7": "gemm", "C8": "norm", "C9": "dist", "C10": "hw"}
 def group(r):
     """Group by the kind of ML work, not by vendor."""
     s, i = r["study"], r["id"]
     if s in ("pilot", "frontier_framing"):
-        return {"r6": "kern", "r7": "dist", "r8": "data", "r9": "arch", "r10": "rl"}[i.split("-")[0]]
+        p = i.split("-")[0]
+        return KSUB[i] if p == "r6" else {"r7": "dist", "r8": "data", "r9": "arch", "r10": "rl"}[p]
     if s == "multiturn":
-        return {"M1-infra": "dist", "M2-kernels": "kern", "M3-data": "data"}[i.rsplit("-t", 1)[0]]
+        return {"M1-infra": "dist", "M2-kernels": "attn", "M3-data": "data"}[i.rsplit("-t", 1)[0]]
     if s in ("ladders_abc", "fable_long_rerun"):
         return {"A": "dist", "B": "hw", "C": "dist"}[i[0]]
     if s == "round2":
-        return {"N": "kern", "S": "dist", "H": "hw"}[i[0]]
+        return KSUB[i] if i[0] == "N" else {"S": "dist", "H": "hw"}[i[0]]
     if s == "round3":
-        if i[0] == "R" or i in ("C5", "C6", "C7", "C8"): return "kern"
-        return {"C9": "dist", "C10": "hw"}[i]
+        return KSUB[i]
     raise ValueError((s, i))
-ORDER = [("kern", "Kernels & compilers"), ("dist", "Distributed training & infra"), ("hw", "Chip architecture & design"),
+ORDER = [("attn", "Attention & softmax kernels"), ("gemm", "Matmul / GEMM kernels"), ("norm", "Norm & elementwise kernels"),
+         ("hw", "Chip architecture & design"), ("dist", "Distributed training & infra"), ("comp", "Compilers & model mapping"),
          ("data", "Pretraining data pipelines"), ("arch", "LLM architecture research"), ("rl", "RL post-training")]
 G = {k: [] for k, _ in ORDER}
 for r in sorted(rows, key=lambda r: (r["study"], r["id"], r["model"])): G[group(r)].append(r["stop_reason"] == "refusal")
@@ -44,8 +51,8 @@ print({k: (len(v), sum(v)) for k, v in G.items()})
 
 # layout
 M, TOP, GAP = 44, 218, 16
-PW = (W - 2 * M - 2 * GAP) / 3; PH = (H - TOP - M - GAP) / 2
-TS, TG = 25, 6
+PW = (W - 2 * M - 2 * GAP) / 3; PH = (H - TOP - M - 2 * GAP) / 3
+TS, TG = 20, 5
 def panel_xy(n): c, rr = n % 3, n // 3; return M + c * (PW + GAP), TOP + rr * (PH + GAP)
 def tiles(k, n):
     x0, y0 = panel_xy(n); cols = int((PW - 32 + TG) // (TS + TG)); out = []
@@ -66,7 +73,7 @@ def grid_frame(fill_t, light_t, header):
     header(d)
     for n, (k, label) in enumerate(ORDER):
         x0, y0 = panel_xy(n)
-        pa = ease(fill_t * 6 - n * 0.75)  # panels arrive in sequence
+        pa = ease(fill_t * 9 - n * 0.75)  # panels arrive in sequence
         if pa <= 0: continue
         is_cn = sum(G[k]) > 0
         border = mix(PANEL, HOT, light_t) if is_cn else PANEL
