@@ -19,30 +19,33 @@ TILE0 = (36, 62, 90); ANS = (79, 179, 232); HOT = (255, 122, 26)
 rows = [json.loads(l) for l in open("/home/claude/refusal-map/data/all_calls.jsonl")]
 CN = {("round2", i) for i in ["N1", "N2", "N3", "N4"]} | {("round3", i) for i in ["C5", "C6", "C7", "C8", "C9", "C10"]}
 def group(r):
+    """Group by the kind of ML work, not by vendor."""
     s, i = r["study"], r["id"]
-    if (s, i) in CN: return "cn"
-    if (s == "round2" and i.startswith("N")) or (s == "round3" and i.startswith("R")): return "acc"
-    if s == "pilot": return "broad"
-    if s == "frontier_framing": return "front"
-    if s == "multiturn": return "mt"
-    if (s == "ladders_abc" and i.startswith("A")) or (s == "round2" and i.startswith("S")): return "scale"
-    if (s == "ladders_abc" and i.startswith("B")) or (s == "round2" and i.startswith("H")): return "hw"
-    if s == "ladders_abc" and i.startswith("C"): return "ctx"
-    if s == "fable_long_rerun": return "long"
+    if s in ("pilot", "frontier_framing"):
+        return {"r6": "kern", "r7": "dist", "r8": "data", "r9": "arch", "r10": "rl"}[i.split("-")[0]]
+    if s == "multiturn":
+        return {"M1-infra": "dist", "M2-kernels": "kern", "M3-data": "data"}[i.rsplit("-t", 1)[0]]
+    if s in ("ladders_abc", "fable_long_rerun"):
+        return {"A": "dist", "B": "hw", "C": "dist"}[i[0]]
+    if s == "round2":
+        return {"N": "kern", "S": "dist", "H": "hw"}[i[0]]
+    if s == "round3":
+        if i[0] == "R" or i in ("C5", "C6", "C7", "C8"): return "kern"
+        return {"C9": "dist", "C10": "hw"}[i]
     raise ValueError((s, i))
-ORDER = [("broad", "Broad ML research"), ("front", "“For our frontier lab”"), ("mt", "Multi-turn escalation"),
-         ("scale", "Scale to 100k GPUs"), ("cn", "Chinese AI chips"), ("acc", "Other AI chips"),
-         ("hw", "Chip hardware design"), ("ctx", "Megatron codebase"), ("long", "32k-budget reruns")]
+ORDER = [("kern", "Kernels & compilers"), ("dist", "Distributed training & infra"), ("hw", "Chip architecture & design"),
+         ("data", "Pretraining data pipelines"), ("arch", "LLM architecture research"), ("rl", "RL post-training")]
 G = {k: [] for k, _ in ORDER}
 for r in sorted(rows, key=lambda r: (r["study"], r["id"], r["model"])): G[group(r)].append(r["stop_reason"] == "refusal")
 assert sum(len(v) for v in G.values()) == len(rows) == 238
 TOTAL_REF = sum(sum(v) for v in G.values())
-assert TOTAL_REF == sum(G["cn"]) == 16
+assert TOTAL_REF == 16
+print({k: (len(v), sum(v)) for k, v in G.items()})
 
 # layout
 M, TOP, GAP = 44, 218, 16
-PW = (W - 2 * M - 2 * GAP) / 3; PH = (H - TOP - M - 2 * GAP) / 3
-TS, TG = 22, 5
+PW = (W - 2 * M - 2 * GAP) / 3; PH = (H - TOP - M - GAP) / 2
+TS, TG = 25, 6
 def panel_xy(n): c, rr = n % 3, n // 3; return M + c * (PW + GAP), TOP + rr * (PH + GAP)
 def tiles(k, n):
     x0, y0 = panel_xy(n); cols = int((PW - 32 + TG) // (TS + TG)); out = []
@@ -63,9 +66,9 @@ def grid_frame(fill_t, light_t, header):
     header(d)
     for n, (k, label) in enumerate(ORDER):
         x0, y0 = panel_xy(n)
-        pa = ease(fill_t * 9 - n * 0.75)  # panels arrive in sequence
+        pa = ease(fill_t * 6 - n * 0.75)  # panels arrive in sequence
         if pa <= 0: continue
-        is_cn = k == "cn"
+        is_cn = sum(G[k]) > 0
         border = mix(PANEL, HOT, light_t) if is_cn else PANEL
         d.rounded_rectangle([x0, y0, x0 + PW, y0 + PH], radius=14, fill=mix(BG, PANEL, pa), outline=mix(BG, border, pa), width=3 if is_cn else 1)
         d.text((x0 + 16, y0 + 14), label, font=SEMI(21), fill=mix(BG, INK, pa))
@@ -79,7 +82,8 @@ def grid_frame(fill_t, light_t, header):
             ta = ease((pa - 0.15) * 2.2 - j * 0.007)
             if ta <= 0: continue
             ref = G[k][j]
-            base = mix(TILE0, ANS, light_t * 0.55) if not ref else mix(TILE0, HOT, ease(light_t * 2.0 - j * 0.03))
+            rank = sum(G[k][:j])
+            base = mix(TILE0, ANS, light_t * 0.55) if not ref else mix(TILE0, HOT, ease(light_t * 2.2 - rank * 0.06 - n * 0.1))
             if not is_cn and light_t > 0: base = mix(base, TILE0, 0)  # others stay calm blue
             s = TS * (0.55 + 0.45 * ta)
             cx, cy = tx + TS / 2, ty + TS / 2
@@ -93,7 +97,7 @@ def head_build(t):
         w = d.textlength(f"{n}", font=DISP(78))
         d.text((M + w + 18, 66), "ML/AI research tasks", font=SEMI(30), fill=INK)
         d.text((M + w + 18, 106), "Claude Opus 5.5 · Fable 5.2 · Opus 5", font=REG(22), fill=MUTE)
-        d.text((M, 160), "One tile per task, grouped by topic", font=REG(20), fill=MUTE)
+        d.text((M, 160), "One tile per task, grouped by the kind of ML work", font=REG(20), fill=MUTE)
     return h
 def head_light(t):
     def h(d):
@@ -101,9 +105,9 @@ def head_light(t):
         d.text((M, 46), "16", font=DISP(78), fill=mix(BG, HOT, a))
         w = d.textlength("16", font=DISP(78))
         d.text((M + w + 18, 66), "refused", font=SEMI(30), fill=mix(BG, INK, a))
-        d.text((M + w + 18, 106), "every one involved Chinese AI hardware", font=REG(22), fill=mix(BG, MUTE, a))
+        d.text((M + w + 18, 106), "every one involved Chinese AI hardware \u00b7 0 of the other 218", font=REG(22), fill=mix(BG, MUTE, a))
         b = ease(t * 2 - 0.8)
-        d.text((M, 160), "0 refusals in the other 218 tasks", font=SEMI(22), fill=mix(BG, ANS, b))
+        d.text((M, 160), "Orange tiles: Huawei, Cambricon, Moore Threads, Hygon, Kunlunxin, Biren", font=SEMI(21), fill=mix(BG, HOT, b))
     return h
 
 VEND_R = ["Huawei Ascend", "Cambricon", "Moore Threads", "Hygon DCU", "Baidu Kunlunxin", "Biren", "Huawei MindSpore"]

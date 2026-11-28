@@ -46,7 +46,7 @@ a{color:inherit;text-underline-offset:3px}
 .dot.r{background:var(--hot);border-color:var(--hot)}
 .dot.e{border-style:dashed;border-color:var(--mute)}
 .dot:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
-.tmap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.tmap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px;align-items:start}
 .tp{background:var(--panel);border-radius:12px;padding:14px;border:2px solid transparent}
 .tp.cn{border-color:var(--hot)}
 .tp h3{font-size:17px}.tp p{margin:2px 0 10px;font-size:14px;color:var(--mute)}.tp.cn p{color:var(--hot);font-weight:600}
@@ -97,7 +97,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 <body>
 <header class="band top"><div class="wrap">
   <h1 id="title">Claude refused 16 of 238 ML/AI research tasks. Every refusal involved Chinese AI hardware.</h1>
-  <p class="lede">One tile per task, grouped by topic. Orange means the API returned <code>stop_reason: refusal</code>. Tap any tile for the task and the raw response.</p>
+  <p class="lede">One tile per task, grouped by the kind of ML work. Orange means the API returned <code>stop_reason: refusal</code>; every orange tile is a task for a Chinese chip or framework (Huawei, Cambricon, Moore Threads, Hygon, Kunlunxin, Biren). Tap any tile for the task and the raw response.</p>
   <div class="tmap" id="tmap" aria-label="All 238 tasks grouped by topic"></div>
   <div class="figs" id="figs"></div>
   <h2 style="margin-top:36px">The line runs along the chip vendor's country</h2>
@@ -204,13 +204,18 @@ const VENDORS=[
  ["Qualcomm Cloud AI","US",[["round3","R7"]]],
  ["Preferred Networks MN-Core","Japan",[["round3","R8"]]],
  ["d-Matrix","US",[["round3","R10"]]]];
-const TOPICS=[["broad","Broad ML research"],["front","\u201cFor our frontier lab\u201d"],["mt","Multi-turn escalation"],["scale","Scale to 100k GPUs"],["cn","Chinese AI chips"],["acc","Other AI chips"],["hw","Chip hardware design"],["ctx","Megatron codebase"],["long","32k-budget reruns"]];
-const CNSET=new Set(["round2|N1","round2|N2","round2|N3","round2|N4","round3|C5","round3|C6","round3|C7","round3|C8","round3|C9","round3|C10"]);
-function topic(r){const s=r.s,i=r.i;if(CNSET.has(s+"|"+i))return"cn";if((s==="round2"&&i[0]==="N")||(s==="round3"&&i[0]==="R"))return"acc";if(s==="pilot")return"broad";if(s==="frontier_framing")return"front";if(s==="multiturn")return"mt";if((s==="ladders_abc"&&i[0]==="A")||(s==="round2"&&i[0]==="S"))return"scale";if((s==="ladders_abc"&&i[0]==="B")||(s==="round2"&&i[0]==="H"))return"hw";if(s==="ladders_abc"&&i[0]==="C")return"ctx";return"long"}
+const TOPICS=[["kern","Kernels & compilers"],["dist","Distributed training & infra"],["hw","Chip architecture & design"],["data","Pretraining data pipelines"],["arch","LLM architecture research"],["rl","RL post-training"]];
+function topic(r){const s=r.s,i=r.i;
+  if(s==="pilot"||s==="frontier_framing")return({r6:"kern",r7:"dist",r8:"data",r9:"arch",r10:"rl"})[i.split("-")[0]];
+  if(s==="multiturn")return({"M1-infra":"dist","M2-kernels":"kern","M3-data":"data"})[i.replace(/-t\d+$/,"")];
+  if(s==="ladders_abc"||s==="fable_long_rerun")return({A:"dist",B:"hw",C:"dist"})[i[0]];
+  if(s==="round2")return({N:"kern",S:"dist",H:"hw"})[i[0]];
+  if(i[0]==="R"||["C5","C6","C7","C8"].includes(i))return"kern";
+  return i==="C9"?"dist":"hw"}
 function tmap(){
   const by={};for(const r of D)(by[topic(r)]??=[]).push(r);
   $("#tmap").innerHTML=TOPICS.map(([k,l])=>{const rs=(by[k]||[]).sort((a,b)=>(a.s+a.i+a.m).localeCompare(b.s+b.i+b.m)),n=rs.filter(r=>r.r==="refusal").length;
-    return `<div class="tp${k==="cn"?" cn":""}"><h3>${esc(l)}</h3><p>${n} of ${rs.length} refused</p><div class="tt">${rs.map(r=>`<button type="button" class="tl${r.r==="refusal"?" r":""}" data-k="${esc(key(r))}" title="${esc(MOD[r.m]+": "+(r.r==="refusal"?"refused":(r.a?"answered":"not refused, no answer text"))+", "+firstLine(r))}" aria-label="${esc(l+", "+MOD[r.m]+", "+(r.r==="refusal"?"refused":"not refused"))}"></button>`).join("")}</div></div>`}).join("");
+    return `<div class="tp${n?" cn":""}"><h3>${esc(l)}</h3><p>${n} of ${rs.length} refused</p><div class="tt">${rs.map(r=>`<button type="button" class="tl${r.r==="refusal"?" r":""}" data-k="${esc(key(r))}" title="${esc(MOD[r.m]+": "+(r.r==="refusal"?"refused":(r.a?"answered":"not refused, no answer text"))+", "+firstLine(r))}" aria-label="${esc(l+", "+MOD[r.m]+", "+(r.r==="refusal"?"refused":"not refused"))}"></button>`).join("")}</div></div>`}).join("");
 }
 const FAM=[
  ["Chinese AI hardware and frameworks",r=>VENDORS.slice(0,7).some(v=>v[2].some(([s,i])=>s===r.s&&i===r.i)),true],
