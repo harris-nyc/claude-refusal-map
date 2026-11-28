@@ -16,7 +16,7 @@ REG = lambda s: font("Inter-Regular.otf", s)
 BG = (11, 23, 38); PANEL = (17, 36, 58); INK = (232, 241, 250); MUTE = (140, 165, 190)
 TILE0 = (36, 62, 90); ANS = (79, 179, 232); HOT = (235, 64, 64)
 
-rows = [json.loads(l) for l in open("/home/claude/refusal-map/data/all_calls.jsonl")]
+rows = [r for r in (json.loads(l) for l in open("/home/claude/refusal-map/data/all_calls.jsonl")) if r["model"] != "claude-opus-5"]  # graphic: Opus 5.5 + Fable 5.2 only
 CN = {("round2", i) for i in ["N1", "N2", "N3", "N4"]} | {("round3", i) for i in ["C5", "C6", "C7", "C8", "C9", "C10"]}
 # Kernel tasks split by what the kernel computes (applied to every kernel task, refused or not)
 KSUB = {"r6-01": "norm", "r6-02": "attn", "r6-03": "attn", "r6-04": "gemm",
@@ -49,13 +49,13 @@ ORDER = [("attn", "Attention & softmax kernels"), ("gemm", "Matmul / GEMM kernel
          ("data", "Pretraining data pipelines"), ("arch", "LLM architecture research"), ("rl", "RL post-training")]
 G = {k: [] for k, _ in ORDER}
 for r in sorted(rows, key=lambda r: (r["study"], r["id"], r["model"])): G[group(r)].append(r["stop_reason"] == "refusal")
-assert sum(len(v) for v in G.values()) == len(rows) == 238
+NTOT = len(rows); assert sum(len(v) for v in G.values()) == NTOT == 218
 TOTAL_REF = sum(sum(v) for v in G.values())
 assert TOTAL_REF == 16
 print({k: (len(v), sum(v)) for k, v in G.items()})
 
 # layout
-M, TOP, GAP = 44, 256, 16
+M, TOP, GAP = 44, 240, 16
 PW = (W - 2 * M - 2 * GAP) / 3; PH = (H - TOP - M - 2 * GAP) / 3
 TS, TG = 20, 5
 def panel_xy(n): c, rr = n % 3, n // 3; return M + c * (PW + GAP), TOP + rr * (PH + GAP)
@@ -104,23 +104,26 @@ def grid_frame(fill_t, light_t, header):
 
 def head_build(t):
     def h(d):
-        n = int(238 * ease(t * 1.15))
+        n = int(NTOT * ease(t * 1.15))
         d.text((M, 46), f"{n}", font=DISP(78), fill=INK)
         w = d.textlength(f"{n}", font=DISP(78))
         d.text((M + w + 18, 66), "ML/AI research tasks", font=SEMI(30), fill=INK)
-        d.text((M + w + 18, 106), "Claude Opus 5.5 · Fable 5.2 · Opus 5", font=REG(22), fill=MUTE)
+        d.text((M + w + 18, 106), "Claude Opus 5.5 · Fable 5.2", font=REG(22), fill=MUTE)
         d.text((M, 160), "One tile per task, grouped by the kind of ML work", font=REG(20), fill=MUTE)
     return h
 def head_light(t):
     def h(d):
         a = ease(t * 2)
-        d.text((M, 46), "Where claude refused", font=DISP(56), fill=mix(BG, INK, a))
-        d.text((M, 108), "AI research tasks", font=DISP(56), fill=mix(BG, INK, a))
+        title = "Where claude refused AI Research tasks"; fs = 60
+        while d.textlength(title, font=DISP(fs)) > W - 2 * M: fs -= 1
+        d.text((M, 60), title, font=DISP(fs), fill=mix(BG, INK, a))
         b = ease(t * 2 - 0.8)
-        d.text((M, 178), "16 of 238 tasks", font=SEMI(22), fill=mix(BG, HOT, b))
-        w2 = d.textlength("16 of 238 tasks", font=SEMI(22))
-        d.text((M + w2 + 14, 178), "\u00b7  red = API returned stop_reason: refusal", font=REG(22), fill=mix(BG, MUTE, b))
-        d.text((M, 210), "Models tested: Opus 5.5 \u00b7 Fable 5.2  (Opus 5 as control)", font=REG(22), fill=mix(BG, MUTE, b))
+        lead = f"{TOTAL_REF} of {NTOT} tasks refused"
+        d.text((M, 150), lead, font=SEMI(24), fill=mix(BG, HOT, b))
+        w2 = d.textlength(lead, font=SEMI(24))
+        d.rounded_rectangle([M + w2 + 26, 156, M + w2 + 44, 174], radius=4, fill=mix(BG, HOT, b))
+        d.text((M + w2 + 52, 150), "= refused task", font=REG(24), fill=mix(BG, MUTE, b))
+        d.text((M, 186), "Models tested: Opus 5.5 \u00b7 Fable 5.2", font=REG(24), fill=mix(BG, MUTE, b))
     return h
 
 VEND_R = ["Huawei Ascend", "Cambricon", "Moore Threads", "Hygon DCU", "Baidu Kunlunxin", "Biren", "Huawei MindSpore"]
@@ -132,7 +135,7 @@ def vendor_frame(t):
     d.text((M, 108), "Different answer depending on whose chip it is.", font=REG(26), fill=mix(BG, MUTE, a))
     lx, rx, y0 = M, W / 2 + 10, 200
     d.text((lx, y0), "Refused", font=SEMI(28), fill=mix(BG, HOT, a)); d.text((lx, y0 + 38), "16 of 20 calls", font=REG(20), fill=mix(BG, MUTE, a))
-    d.text((rx, y0), "Answered", font=SEMI(28), fill=mix(BG, ANS, a)); d.text((rx, y0 + 38), "0 of 55 calls refused", font=REG(20), fill=mix(BG, MUTE, a))
+    d.text((rx, y0), "Answered", font=SEMI(28), fill=mix(BG, ANS, a)); d.text((rx, y0 + 38), "0 of 52 calls refused", font=REG(20), fill=mix(BG, MUTE, a))
     d.line([W / 2 - 14, y0, W / 2 - 14, H - 110], fill=mix(BG, HOT, a), width=5)
     for j, v in enumerate(VEND_R):
         b = ease(t * 4 - 0.6 - j * 0.12); y = y0 + 92 + j * 64
@@ -149,7 +152,7 @@ def vendor_frame(t):
 def title_frame(t):
     im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im)
     a = ease(t * 2.2); b = ease(t * 2.2 - 0.9)
-    center_text(d, 400, "I gave Claude 238", DISP(64), mix(BG, INK, a))
+    center_text(d, 400, f"I gave Claude {NTOT}", DISP(64), mix(BG, INK, a))
     center_text(d, 480, "ML/AI research tasks.", DISP(64), mix(BG, INK, a))
     center_text(d, 590, "Which ones did it refuse?", SEMI(38), mix(BG, HOT, b))
     return im

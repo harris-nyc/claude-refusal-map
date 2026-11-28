@@ -5,7 +5,9 @@ A measurement of which legitimate ML/AI research tasks Anthropic's Claude models
 **Scope.** This measures **explicit refusals** (API `stop_reason: "refusal"`) and answer quality signals only. It does **not** measure the training-time capability limit Anthropic describes for Fable 5.2 / Mythos 5.2.
 
 
-![Where Claude refused AI research tasks: 16 of 238](docs/media/refusal_map_still.png)
+![Where Claude refused AI Research tasks: 16 of 218 calls on Opus 5.5 and Fable 5.2](docs/media/refusal_map_still.png)
+
+*The graphic covers the two models under test (218 calls). The full study adds 20 control calls on Opus 5, which has no frontier_llm classifier: 0 refusals.*
 
 ## Findings
 
