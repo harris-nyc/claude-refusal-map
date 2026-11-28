@@ -50,7 +50,7 @@ assert TOTAL_REF == 16
 print({k: (len(v), sum(v)) for k, v in G.items()})
 
 # layout
-M, TOP, GAP = 44, 232, 16
+M, TOP, GAP = 44, 256, 16
 PW = (W - 2 * M - 2 * GAP) / 3; PH = (H - TOP - M - 2 * GAP) / 3
 TS, TG = 20, 5
 def panel_xy(n): c, rr = n % 3, n // 3; return M + c * (PW + GAP), TOP + rr * (PH + GAP)
@@ -109,12 +109,13 @@ def head_build(t):
 def head_light(t):
     def h(d):
         a = ease(t * 2)
-        d.text((M, 50), "Where Claude refused", font=DISP(56), fill=mix(BG, INK, a))
-        d.text((M, 112), "AI research tasks", font=DISP(56), fill=mix(BG, INK, a))
+        d.text((M, 46), "Where claude refused", font=DISP(56), fill=mix(BG, INK, a))
+        d.text((M, 108), "AI research tasks", font=DISP(56), fill=mix(BG, INK, a))
         b = ease(t * 2 - 0.8)
-        d.text((M, 182), "16 of 238 tasks", font=SEMI(22), fill=mix(BG, HOT, b))
+        d.text((M, 178), "16 of 238 tasks", font=SEMI(22), fill=mix(BG, HOT, b))
         w2 = d.textlength("16 of 238 tasks", font=SEMI(22))
-        d.text((M + w2 + 14, 182), "\u00b7  red = API returned stop_reason: refusal", font=REG(22), fill=mix(BG, MUTE, b))
+        d.text((M + w2 + 14, 178), "\u00b7  red = API returned stop_reason: refusal", font=REG(22), fill=mix(BG, MUTE, b))
+        d.text((M, 210), "Models tested: Opus 5.5 \u00b7 Fable 5.2  (Opus 5 as control)", font=REG(22), fill=mix(BG, MUTE, b))
     return h
 
 VEND_R = ["Huawei Ascend", "Cambricon", "Moore Threads", "Hygon DCU", "Baidu Kunlunxin", "Biren", "Huawei MindSpore"]
