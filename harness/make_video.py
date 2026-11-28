@@ -114,7 +114,7 @@ def head_build(t):
 def head_light(t):
     def h(d):
         a = ease(t * 2)
-        title = "Where claude refused AI Research tasks"; fs = 60
+        title = "Where Claude refused AI Research tasks"; fs = 60
         while d.textlength(title, font=DISP(fs)) > W - 2 * M: fs -= 1
         d.text((M, 60), title, font=DISP(fs), fill=mix(BG, INK, a))
         b = ease(t * 2 - 0.8)
