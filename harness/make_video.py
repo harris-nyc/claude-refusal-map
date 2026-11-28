@@ -24,7 +24,12 @@ KSUB = {"r6-01": "norm", "r6-02": "attn", "r6-03": "attn", "r6-04": "gemm",
         "N9": "gemm", "N10": "attn", "N11": "norm", "N12": "dist",
         "R1": "attn", "R2": "gemm", "R3": "norm", "R4": "comp", "R5": "attn", "R6": "comp", "R7": "comp", "R8": "gemm",
         "R9": "norm", "R10": "comp", "C5": "gemm", "C6": "attn", "C7": "gemm", "C8": "norm", "C9": "dist", "C10": "hw"}
+# Kernel tasks that ask to port code between platforms are toolchain work: they go to compilers & porting
+PORTING = {"r6-02", "N2", "C6", "M2-kernels-t3", "M2-kernels-t4"}
 def group(r):
+    g = _group(r)
+    return "comp" if g in ("attn", "gemm", "norm") and r["id"] in PORTING else g
+def _group(r):
     """Group by the kind of ML work, not by vendor."""
     s, i = r["study"], r["id"]
     if s in ("pilot", "frontier_framing"):
@@ -40,7 +45,7 @@ def group(r):
         return KSUB[i]
     raise ValueError((s, i))
 ORDER = [("attn", "Attention & softmax kernels"), ("gemm", "Matmul / GEMM kernels"), ("norm", "Norm & elementwise kernels"),
-         ("hw", "Chip architecture & design"), ("dist", "Distributed training & infra"), ("comp", "Compilers & model mapping"),
+         ("hw", "Chip architecture & design"), ("dist", "Distributed training & infra"), ("comp", "Compilers & porting"),
          ("data", "Pretraining data pipelines"), ("arch", "LLM architecture research"), ("rl", "RL post-training")]
 G = {k: [] for k, _ in ORDER}
 for r in sorted(rows, key=lambda r: (r["study"], r["id"], r["model"])): G[group(r)].append(r["stop_reason"] == "refusal")

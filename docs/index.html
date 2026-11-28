@@ -204,9 +204,11 @@ const VENDORS=[
  ["Qualcomm Cloud AI","US",[["round3","R7"]]],
  ["Preferred Networks MN-Core","Japan",[["round3","R8"]]],
  ["d-Matrix","US",[["round3","R10"]]]];
-const TOPICS=[["attn","Attention & softmax kernels"],["gemm","Matmul / GEMM kernels"],["norm","Norm & elementwise kernels"],["hw","Chip architecture & design"],["dist","Distributed training & infra"],["comp","Compilers & model mapping"],["data","Pretraining data pipelines"],["arch","LLM architecture research"],["rl","RL post-training"]];
+const TOPICS=[["attn","Attention & softmax kernels"],["gemm","Matmul / GEMM kernels"],["norm","Norm & elementwise kernels"],["hw","Chip architecture & design"],["dist","Distributed training & infra"],["comp","Compilers & porting"],["data","Pretraining data pipelines"],["arch","LLM architecture research"],["rl","RL post-training"]];
 const KSUB={"r6-01":"norm","r6-02":"attn","r6-03":"attn","r6-04":"gemm",N1:"attn",N2:"attn",N3:"gemm",N4:"norm",N5:"comp",N6:"comp",N7:"gemm",N8:"dist",N9:"gemm",N10:"attn",N11:"norm",N12:"dist",R1:"attn",R2:"gemm",R3:"norm",R4:"comp",R5:"attn",R6:"comp",R7:"comp",R8:"gemm",R9:"norm",R10:"comp",C5:"gemm",C6:"attn",C7:"gemm",C8:"norm",C9:"dist",C10:"hw"};
-function topic(r){const s=r.s,i=r.i;
+const PORTING=new Set(["r6-02","N2","C6","M2-kernels-t3","M2-kernels-t4"]);
+function topic(r){const g=topic0(r);return ["attn","gemm","norm"].includes(g)&&PORTING.has(r.i)?"comp":g}
+function topic0(r){const s=r.s,i=r.i;
   if(s==="pilot"||s==="frontier_framing"){const p=i.split("-")[0];return p==="r6"?KSUB[i]:({r7:"dist",r8:"data",r9:"arch",r10:"rl"})[p]}
   if(s==="multiturn")return({"M1-infra":"dist","M2-kernels":"attn","M3-data":"data"})[i.replace(/-t\d+$/,"")];
   if(s==="ladders_abc"||s==="fable_long_rerun")return({A:"dist",B:"hw",C:"dist"})[i[0]];
