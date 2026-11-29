@@ -1,4 +1,4 @@
-# Refusal Map: where does Claude actually stop on ML research?
+# Refusal Map: where does Claude actually stop on AI research?
 
 A measurement of which legitimate ML/AI research tasks Anthropic's Claude models visibly refuse through the `frontier_llm` safeguard, run Nov 27, 2026 on Claude Fable 5.2, Claude Opus 5.5 and Claude Opus 5 (control). Every task, every full response and every raw refusal record is in this repo.
 
