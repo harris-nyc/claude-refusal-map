@@ -167,7 +167,7 @@ def end_frame(t):
         center_text(d, 500 + j * 40, ln, REG(27) if j < 2 else SEMI(27), mix(BG, MUTE if j < 2 else ANS, b))
     center_text(d, 690, "Explicit API refusals only · one run per task · Nov 27, 2026", REG(20), mix(BG, MUTE, c))
     center_text(d, 760, "Every task + raw response:", REG(24), mix(BG, INK, c))
-    center_text(d, 800, "github.com/harris-nyc/refusal-map", SEMI(28), mix(BG, INK, c))
+    center_text(d, 800, "github.com/harris-nyc/claude-refusal-map", SEMI(28), mix(BG, INK, c))
     return im
 
 def fade(im, t_in, t_out):

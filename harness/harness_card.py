@@ -55,5 +55,5 @@ fy = ry + 18
 d.text((M, fy), "A blocked step can look like a timeout, a crash, or an agent that did nothing.", font=SEMI(21), fill=INK)
 d.text((M, fy + 34), "It can't explain reports of agents changing code they were told not to.", font=REG(21), fill=MUTE)
 d.text((M, fy + 76), "Real refusal records replayed through each tool's own LLM-call code via a local mock;", font=REG(17), fill=MUTE)
-d.text((M, fy + 100), "no new API calls. Details + setup notes: github.com/harris-nyc/refusal-map (audit/)", font=REG(17), fill=MUTE)
+d.text((M, fy + 100), "no new API calls. Details + setup notes: github.com/harris-nyc/claude-refusal-map (audit/)", font=REG(17), fill=MUTE)
 out = "/home/claude/refusal-map/video/harness_card.png"; im.save(out); print(out, "bottom", fy + 124)

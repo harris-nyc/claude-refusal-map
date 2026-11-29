@@ -79,6 +79,6 @@ d.text((x0, yy + 6), "// trimmed: cache, service-tier and billing bookkeeping fi
 fy = H - 122
 d.text((M, fy), "Fable 5.2 returned the same refusal after 404 thinking tokens.", font=REG(21), fill=MUTE)
 d.text((M, fy + 34), "Similar kernels for Intel, AMD, Meta, TPU, Trainium: not refused.", font=SEMI(21), fill=INK)
-d.text((M, fy + 68), "Raw logs: github.com/harris-nyc/refusal-map  ·  Nov 27, 2026", font=REG(19), fill=MUTE)
+d.text((M, fy + 68), "Raw logs: github.com/harris-nyc/claude-refusal-map  ·  Nov 27, 2026", font=REG(19), fill=MUTE)
 out = "/home/claude/refusal-map/video/refusal_json_card.png"
 im.save(out); print(out, "y_end", yy)
