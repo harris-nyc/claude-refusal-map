@@ -24,7 +24,7 @@ assert R["stop_reason"] == "refusal" and R["content"] == [] and u["output_tokens
 im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im)
 M = 56
 d.text((M, 52), "Claude's actual API response", font=DISP(50), fill=INK)
-d.text((M, 114), "to a GEMM kernel for a Chinese GPU", font=DISP(50), fill=INK)
+d.text((M, 114), "to a GEMM kernel for Hygon's DCU", font=DISP(50), fill=INK)
 
 # request box
 y = 200
